@@ -10,7 +10,7 @@
 //! ```json
 //! {"hook": "task", "version": 1,
 //!  "task": "align", "call": "call-align-3", "call_path": "call-sample-0/call-align-3",
-//!  "run_dir": "/runs/.../call-align-3",
+//!  "run_dir": "/runs/.../call-align-3", "attempt": 1,
 //!  "runtime": {"cpu": 8, "memory_reservation": 17179869184, "docker": "...", ...},
 //!  "limits": {"cpu": null, "mem_bytes": null},
 //!  "config": {"scheduler": {"task_concurrency": "50", ...}, "my_section": {...}}}
@@ -21,6 +21,15 @@
 //! are the host's, or null where there are none (on a cluster). `config` is
 //! every option that has a value, as text, with the environment's and the
 //! command line's applied.
+//!
+//! With `[task_runtime] hook_retries` the hook is asked again before each
+//! retry: `attempt` is then 2 or more, `runtime` has the values the retry
+//! would run with, and `previous` says how the attempt before it ended:
+//!
+//! ```json
+//! "previous": {"error": "CommandFailed", "exit_status": 1, "slurm_job": "4711",
+//!              "slurm_state": "TIMEOUT", "timed_out": true, "out_of_memory": false}
+//! ```
 //!
 //! It answers with one JSON object on its standard output, or nothing:
 //!
@@ -33,7 +42,9 @@
 //! Each member of `runtime` replaces that value (null takes it away), and each
 //! record of `log` goes to the task's log as a line of the runner's own. An
 //! exit status other than zero fails the task with what the hook printed on
-//! its standard error.
+//! its standard error. Before a retry it may also answer `"retry": false`
+//! (with a `"reason"`): the task then fails with the error of the attempt
+//! before, as it would have with no retries left.
 
 use std::process::{Command, Stdio};
 
@@ -53,6 +64,11 @@ pub struct Subject<'a> {
     pub run_dir: &'a str,
     pub runtime: &'a RuntimeValues,
     pub limits: HostLimits,
+    /// The attempt the task is about to make, from 1.
+    pub attempt: u32,
+    /// Before a retry: how the attempt before it ended (the members of its
+    /// error's JSON, and whether it ran out of memory or of time).
+    pub previous: Option<Vec<(String, Json)>>,
 }
 
 /// The hook's input for a task.
@@ -77,6 +93,11 @@ pub fn request(subject: &Subject, settings: &Settings) -> String {
         ("call".into(), text(subject.call)),
         ("call_path".into(), text(subject.call_path)),
         ("run_dir".into(), text(subject.run_dir)),
+        ("attempt".into(), Json::Int(subject.attempt.into())),
+        (
+            "previous".into(),
+            subject.previous.clone().map_or(Json::Null, Json::Object),
+        ),
         ("runtime".into(), Json::Object(subject.runtime.log_fields())),
         (
             "limits".into(),
@@ -123,6 +144,8 @@ pub fn run(argv: Vec<String>, request: String, reporter: Reporter) {
 pub struct Answer {
     pub runtime: Vec<(String, Json)>,
     pub log: Vec<(Level, Msg)>,
+    /// `"retry": false`: the task isn't to be retried, and why (`"reason"`).
+    pub no_retry: Option<String>,
 }
 
 /// Read the hook's answer.
@@ -137,8 +160,16 @@ pub fn answer(printed: &str) -> Result<Answer, String> {
         return Err(wrong("isn't a JSON object"));
     };
     let mut answer = Answer::default();
+    let mut reason = String::new();
     for (name, value) in members {
         match (name.as_str(), value) {
+            ("retry", Json::Bool(retry)) => {
+                if !retry {
+                    answer.no_retry = Some(String::new());
+                }
+            }
+            ("retry", _) => return Err(wrong("has a \"retry\" that isn't true or false")),
+            ("reason", Json::Str(r)) => reason = r,
             ("runtime", Json::Object(values)) => answer.runtime = values,
             ("log", Json::Array(records)) => {
                 for record in records {
@@ -150,6 +181,9 @@ pub fn answer(printed: &str) -> Result<Answer, String> {
             // (room for later versions of either side)
             _ => {}
         }
+    }
+    if answer.no_retry.is_some() {
+        answer.no_retry = Some(reason);
     }
     Ok(answer)
 }
@@ -207,6 +241,27 @@ mod tests {
         assert_eq!(a.log[0].0, Level::Notice);
         assert_eq!(a.log[0].1.text, "policy applied");
         assert_eq!(a.log[1].0, Level::Info);
+        assert_eq!(a.no_retry, None);
+        assert_eq!(
+            answer(r#"{"retry": true, "reason": "x"}"#)
+                .unwrap()
+                .no_retry,
+            None
+        );
+        assert_eq!(
+            answer(r#"{"reason": "at the partition's limit", "retry": false}"#)
+                .unwrap()
+                .no_retry,
+            Some("at the partition's limit".to_string())
+        );
+        assert_eq!(
+            answer(r#"{"retry": false}"#).unwrap().no_retry,
+            Some(String::new())
+        );
+        assert_eq!(
+            answer(r#"{"retry": "no"}"#).unwrap_err(),
+            "its answer has a \"retry\" that isn't true or false"
+        );
         for (bad, why) in [
             ("[]", "its answer isn't a JSON object"),
             (

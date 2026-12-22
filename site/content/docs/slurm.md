@@ -55,7 +55,9 @@ notices a finished job within half a second.
 - Jobs that time out or run out of memory fail with their Slurm state
   (`TIMEOUT`, `OUT_OF_MEMORY`) in the error. With
   [`memory_retry_multiplier`](@/docs/run.md#retrying-with-more-memory) set, a
-  job that ran out of memory is retried asking for more.
+  job that ran out of memory is retried asking for more, and with
+  [`time_retry_multiplier`](#retrying-with-more-time) one that ran out of
+  time.
 - A job `sbatch` couldn't submit fails its task as a failed command with
   `sbatch`'s exit status, as with miniwdl-slurm, and the log says what
   `sbatch` said. The task's `returnCodes` can't accept that status, since
@@ -115,3 +117,31 @@ of jobs at once it needs more open files than the usual limit of 1024.
 `ugc-wdl` raises its own limit as far as the hard limit allows (to 65536
 at most); the jobs it submits, and commands it runs itself, keep the limit it
 was started with.
+
+## Retrying with more time
+
+A task whose job Slurm ended for its time limit can ask for more on its next
+attempt. It's off by default. To turn it on, set a multiplier above 1:
+
+```ini
+[slurm]
+time_retry_multiplier = 2.0
+time_minutes_max = 4320
+```
+
+Then, when an attempt's job ends `TIMEOUT` and the task has retries left
+(`runtime.maxRetries`), the retry asks for the multiplier times the
+`time_minutes` that attempt had: with 2.0, a task with 12 hours that may be
+retried twice goes to 24 and then 48. `time_minutes_max` is the most a retry
+asks for (0, the default, for no limit): set it to what the partition allows,
+or `sbatch` refuses a job that asks for more.
+
+- A task without `time_minutes` (from its `runtime`, the
+  `[task_runtime] defaults` or the [hook](@/docs/hooks.md)) has nothing to
+  multiply: its retry is submitted as it was.
+- The log says "out of time; the retry asks for more", and the `retrying`
+  event carries `timed_out` and the new `time_minutes`.
+- Only `TIMEOUT` counts. A job cancelled by someone, or ended at a `DEADLINE`,
+  is retried as it was.
+
+miniwdl-slurm has no such setting: its retries ask for the same time.

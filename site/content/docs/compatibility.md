@@ -68,6 +68,9 @@ document and the two results.
   plugins don't follow.
 - **Python plugins** don't load; miniwdl-slurm is built in, and a
   [task hook](@/docs/hooks.md) does what a task plugin is most used for.
+- **Claims on the call cache** (`[call_cache] claim`, off by default): runs
+  started together [compute a call they share once](@/docs/caching.md#runs-that-start-together).
+  With it off the two runs each compute it, as miniwdl's do.
 
 ## Not supported yet
 

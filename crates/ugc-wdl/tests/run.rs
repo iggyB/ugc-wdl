@@ -513,6 +513,188 @@ task t {
 }
 "#;
 
+const CLAIMED: &str = r#"version 1.0
+workflow w {
+  input {
+    String tally
+    Boolean fail_first = false
+    Boolean fail_all = false
+  }
+  call slow { input: tally = tally, fail_first = fail_first, fail_all = fail_all }
+  output {
+    String said = slow.said
+  }
+}
+task slow {
+  input {
+    String tally
+    Boolean fail_first
+    Boolean fail_all
+  }
+  command <<<
+    echo run >> "~{tally}"
+    sleep 2
+    if [ "~{fail_first}" = "true" ] && [ "$(wc -l < "~{tally}")" -eq 1 ]; then exit 7; fi
+    if [ "~{fail_all}" = "true" ]; then exit 7; fi
+    echo done
+  >>>
+  output {
+    String said = read_string(stdout())
+  }
+}
+"#;
+
+fn start_claiming(dir: &Path, args: &[&str]) -> Child {
+    command(dir, args)
+        .env("MINIWDL__CALL_CACHE__PUT", "true")
+        .env("MINIWDL__CALL_CACHE__GET", "true")
+        .env("MINIWDL__CALL_CACHE__CLAIM", "true")
+        .env("MINIWDL__CALL_CACHE__DIR", dir.join("cache"))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap()
+}
+
+/// `[call_cache] claim`: of two runs started together, one computes a call
+/// they share and the other waits for its result.
+#[test]
+fn call_cache_claims() {
+    let dir = scratch_dir("claims", &[("w.wdl", CLAIMED)]);
+    let tally = dir.join("tally.txt");
+    let tally_arg = format!("tally={}", tally.display());
+    let mut a = start_claiming(&dir, &["w.wdl", &tally_arg, "--dir", "a/."]);
+    let mut b = start_claiming(&dir, &["w.wdl", &tally_arg, "--dir", "b/."]);
+    assert_eq!(wait(&mut a), Some(0));
+    assert_eq!(wait(&mut b), Some(0));
+    // the command ran once
+    assert_eq!(read(&tally), "run\n");
+    let logs = [
+        read(dir.join("a/workflow.log")),
+        read(dir.join("b/workflow.log")),
+    ];
+    let waited: Vec<bool> = logs
+        .iter()
+        .map(|l| l.contains("call cache: waiting for the run that is computing this call"))
+        .collect();
+    assert!(waited[0] != waited[1], "{logs:?}");
+    let waiter = &logs[usize::from(waited[1])];
+    assert!(waiter.contains("holder: \""), "{waiter}");
+    assert!(waiter.contains("NOTICE done (cached)"), "{waiter}");
+    // the one that waits says so to whoever watches it, and the other doesn't
+    let events = |run: &str| read(dir.join(run).join(".ugc/events.jsonl"));
+    let (waiter, holder) = if waited[1] { ("b", "a") } else { ("a", "b") };
+    let waiting = r#""state": "PENDING", "reason": "another run is computing it""#;
+    assert!(events(waiter).contains(waiting), "{}", events(waiter));
+    assert!(!events(holder).contains(waiting), "{}", events(holder));
+    for run in ["a", "b"] {
+        assert!(read(dir.join(run).join("outputs.json")).contains("\"w.said\": \"done\""));
+    }
+    // no claim is left behind
+    let entries = cache_entries(&dir);
+    assert!(entries.iter().all(|e| e.ends_with(".json")), "{entries:?}");
+    assert!(
+        entries.iter().any(|e| e.starts_with("slow/")),
+        "{entries:?}"
+    );
+
+    // without the option each computes, as miniwdl's runs do
+    let dir = scratch_dir("claims-off", &[("w.wdl", CLAIMED)]);
+    let tally = dir.join("tally.txt");
+    let tally_arg = format!("tally={}", tally.display());
+    let off = |d: &str| {
+        command(&dir, &["w.wdl", &tally_arg, "--dir", d])
+            .env("MINIWDL__CALL_CACHE__PUT", "true")
+            .env("MINIWDL__CALL_CACHE__GET", "true")
+            .env("MINIWDL__CALL_CACHE__DIR", dir.join("cache"))
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap()
+    };
+    let (mut a, mut b) = (off("a/."), off("b/."));
+    assert_eq!(wait(&mut a), Some(0));
+    assert_eq!(wait(&mut b), Some(0));
+    assert_eq!(read(&tally), "run\nrun\n");
+}
+
+/// A run that waits for a claim takes the call up itself when the holder's
+/// task fails.
+#[test]
+fn call_cache_claim_of_a_task_that_fails() {
+    let dir = scratch_dir("claims-fail", &[("w.wdl", CLAIMED)]);
+    let tally = dir.join("tally.txt");
+    let tally_arg = format!("tally={}", tally.display());
+    let args = |d| vec!["w.wdl", tally_arg.as_str(), "fail_first=true", "--dir", d];
+    let mut a = start_claiming(&dir, &args("a/."));
+    let mut b = start_claiming(&dir, &args("b/."));
+    let codes = [wait(&mut a), wait(&mut b)];
+    // the first to run the command fails with its status, the other then runs it and succeeds
+    assert!(
+        codes == [Some(7), Some(0)] || codes == [Some(0), Some(7)],
+        "{codes:?}"
+    );
+    assert_eq!(read(&tally), "run\nrun\n");
+    let ok = if codes[0] == Some(0) { "a" } else { "b" };
+    let log = read(dir.join(ok).join("workflow.log"));
+    assert!(
+        log.contains("call cache: waiting for the run that is computing this call"),
+        "{log}"
+    );
+    assert!(!log.contains("done (cached)"), "{log}");
+    assert!(
+        log.contains("call cache: the task of the run that was computing this call failed"),
+        "{log}"
+    );
+    // it stops saying that it waits for another run
+    let events = read(dir.join(ok).join(".ugc/events.jsonl"));
+    let pending: Vec<&str> = events
+        .lines()
+        .filter(|l| l.contains(r#""state": "PENDING""#))
+        .collect();
+    assert!(
+        pending[0].contains("another run is computing it"),
+        "{pending:?}"
+    );
+    assert!(pending[1].contains(r#""reason": """#), "{pending:?}");
+    // neither the claim nor the note of the failure is left behind
+    let entries = cache_entries(&dir);
+    assert!(entries.iter().all(|e| e.ends_with(".json")), "{entries:?}");
+}
+
+/// A call that fails is tried by all the runs that waited for it at once,
+/// not by one after another: none of them waits a second time.
+#[test]
+fn call_cache_claim_of_a_task_that_fails_for_all() {
+    let dir = scratch_dir("claims-fail-all", &[("w.wdl", CLAIMED)]);
+    let tally = dir.join("tally.txt");
+    let tally_arg = format!("tally={}", tally.display());
+    let runs = ["a", "b", "c", "d"];
+    let mut started: Vec<Child> = runs
+        .iter()
+        .map(|r| {
+            let d = format!("{r}/.");
+            start_claiming(&dir, &["w.wdl", &tally_arg, "fail_all=true", "--dir", &d])
+        })
+        .collect();
+    for child in &mut started {
+        assert_eq!(wait(child), Some(7));
+    }
+    assert_eq!(read(&tally), "run\n".repeat(4));
+    let logs: Vec<String> = runs
+        .iter()
+        .map(|r| read(dir.join(r).join("workflow.log")))
+        .collect();
+    let waits = |l: &String| l.matches("call cache: waiting for the run").count();
+    assert!(logs.iter().all(|l| waits(l) <= 1), "{logs:?}");
+    assert_eq!(logs.iter().map(waits).sum::<usize>(), 3, "{logs:?}");
+    // no claim is left, and of the call only the note of the last failure
+    // (which a result stored for it removes, as in the test above)
+    let entries = cache_entries(&dir);
+    assert_eq!(entries.len(), 1, "{entries:?}");
+    assert!(entries[0].ends_with(".failed"), "{entries:?}");
+}
+
 #[test]
 fn yaml_inputs() {
     let dir = scratch_dir(
@@ -1796,4 +1978,116 @@ fn usage_events_and_report() {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(1));
+}
+
+const FLAKY: &str = r#"version 1.0
+task flaky {
+  command <<<
+    n=$(cat ../tries 2> /dev/null || echo 0)
+    echo $((n + 1)) > ../tries
+    if [ "$n" -ge 1 ]; then exit 0; fi
+    exit 3
+  >>>
+  runtime {
+    cpu: 1
+    maxRetries: 2
+  }
+}
+"#;
+
+/// Writes each request to `requests.txt`; before a retry it asks for 2 CPUs,
+/// or with `stop` beside it says that there is to be none.
+const RETRY_HOOK: &str = r#"#!/bin/sh
+d="$(dirname "$0")"
+request="$(cat)"
+printf '%s\n' "$request" >> "$d/requests.txt"
+case "$request" in
+  *'"attempt": 1,'*) exit 0 ;;
+esac
+if [ -e "$d/stop" ]; then
+  echo '{"retry": false, "reason": "twice is enough"}'
+else
+  echo '{"runtime": {"cpu": 2}, "log": [{"level": "notice", "message": "retry policy applied"}]}'
+fi
+"#;
+
+/// `[task_runtime] hook_retries`: the hook is asked again before each retry,
+/// told how the attempt before ended, and may change the task's resources or
+/// end the retries.
+#[test]
+fn task_hook_before_a_retry() {
+    use std::os::unix::fs::PermissionsExt;
+    let hooked = |dir: &Path, retries: &str| {
+        std::fs::set_permissions(dir.join("hook.sh"), std::fs::Permissions::from_mode(0o755))
+            .unwrap();
+        let mut cmd = command(
+            dir,
+            &["w.wdl", "--verbose", "--dir", "run/.", "--error-json"],
+        );
+        cmd.env(
+            "MINIWDL__TASK_RUNTIME__HOOK",
+            format!("[\"{}\"]", dir.join("hook.sh").display()),
+        )
+        .env("MINIWDL__TASK_RUNTIME__HOOK_RETRIES", retries);
+        cmd.output().unwrap()
+    };
+    let requests = |dir: &Path| -> Vec<serde_json::Value> {
+        read(dir.join("requests.txt"))
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect()
+    };
+
+    // asked before the first attempt and before the retry, which runs with what it answered
+    let dir = scratch_dir("hook-retry", &[("w.wdl", FLAKY), ("hook.sh", RETRY_HOOK)]);
+    let out = hooked(&dir, "true");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    let asked = requests(&dir);
+    assert_eq!(asked.len(), 2, "{asked:?}");
+    assert_eq!(asked[0]["attempt"], 1);
+    assert!(asked[0]["previous"].is_null());
+    assert_eq!(asked[1]["attempt"], 2);
+    assert_eq!(asked[1]["previous"]["error"], "CommandFailed");
+    assert_eq!(asked[1]["previous"]["exit_status"], 3);
+    assert_eq!(asked[1]["previous"]["timed_out"], false);
+    assert_eq!(asked[1]["previous"]["out_of_memory"], false);
+    assert_eq!(asked[1]["runtime"]["cpu"], 1);
+    assert!(stderr.contains("NOTICE retry policy applied"), "{stderr}");
+    let provisioned: Vec<&str> = stderr
+        .lines()
+        .filter(|l| l.contains("provisioned ::"))
+        .collect();
+    assert_eq!(provisioned.len(), 2, "{stderr}");
+    assert!(
+        provisioned[0].contains("cpu: 1,") && provisioned[1].contains("cpu: 2,"),
+        "{stderr}"
+    );
+
+    // a hook that says no: the task fails with the first attempt's error, and isn't run again
+    let dir = scratch_dir(
+        "hook-no-retry",
+        &[("w.wdl", FLAKY), ("hook.sh", RETRY_HOOK), ("stop", "")],
+    );
+    let out = hooked(&dir, "true");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(3), "{stderr}");
+    assert_eq!(read(dir.join("run/tries")).trim(), "1");
+    // (and no working directory was made for a second attempt)
+    assert!(dir.join("run/work").is_dir());
+    assert!(!dir.join("run/work2").exists());
+    assert!(
+        stderr
+            .contains("WARNING task hook: the task is not retried :: reason: \"twice is enough\""),
+        "{stderr}"
+    );
+    let error = String::from_utf8_lossy(&out.stdout);
+    assert!(error.contains(r#""error": "CommandFailed""#), "{error}");
+    assert!(error.contains(r#""exit_status": 3"#), "{error}");
+
+    // without the setting the hook is asked once, and the retry runs as the first attempt did
+    let dir = scratch_dir("hook-once", &[("w.wdl", FLAKY), ("hook.sh", RETRY_HOOK)]);
+    let out = hooked(&dir, "false");
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(requests(&dir).len(), 1);
 }

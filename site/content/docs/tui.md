@@ -36,8 +36,10 @@ arrow keys move over the shards, and `Enter` shows the details of the one in
 brackets. The progress bars are made of the same marks, with dots for what
 hasn't started, and the counts under the run's bar name them.
 `QUEUED` calls wait for a task slot, and `PENDING` ones for the CPUs and
-memory they asked for, their image, or their Slurm job to start (with Slurm's
-reason); calls not started yet are `WAITING`.
+memory they asked for, their image, their Slurm job to start (with Slurm's
+reason), or another run that is computing the same call (with
+[claims on the call cache](@/docs/caching.md#runs-that-start-together));
+calls not started yet are `WAITING`.
 
 {{ shot(name="grid", alt="A scatter's shards as a grid of marks, shaped and coloured by state.") }}
 

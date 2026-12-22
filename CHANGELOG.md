@@ -2,6 +2,35 @@
 
 Each release's section here is its release notes.
 
+## v0.3.2
+
+Three new settings, each off by default: with none of them set, nothing
+changes.
+
+- **Runs started together compute a call they share once**
+  (`[call_cache] claim = true`, with `put` and `get` on). The call cache is
+  looked in before a call and stored to after it, so of several runs started
+  at the same moment, each computed a call they had in common: a reference
+  being indexed, say, in a cohort run one process per sample. With claims,
+  the first run to reach the call computes it and the others wait for its
+  result, which they take as any cache hit. A call that waits shows as
+  `PENDING (another run is computing it)` in the TUI. If the call fails,
+  every run that waited tries it itself, at once; if the run computing it is
+  stopped or killed, one of the others takes over. See
+  [Runs that start together](https://iggyb.github.io/ugc-wdl/docs/caching/#runs-that-start-together).
+- **A Slurm job that ran out of time is retried asking for more**
+  (`[slurm] time_retry_multiplier`, up to `time_minutes_max`), as one that ran
+  out of memory already could be with `memory_retry_multiplier`. With 2.0, a
+  task with 12 hours and two retries goes to 24 and then 48. See
+  [Retrying with more time](https://iggyb.github.io/ugc-wdl/docs/slurm/#retrying-with-more-time).
+- **The task hook can be asked again before each retry**
+  (`[task_runtime] hook_retries = true`). It is told which attempt is coming
+  and how the one before ended (its error, and whether it ran out of memory
+  or time), and can change what the retry asks for, or answer
+  `"retry": false` to end the retries. The hook's input now always has
+  `attempt` and `previous`; a hook that doesn't read them needs no change.
+  See [Hooks](https://iggyb.github.io/ugc-wdl/docs/hooks/).
+
 ## v0.3.1
 
 - **Dependencies updated past their advisories:** `serde_json` to 1.0.157

@@ -30,6 +30,8 @@ pub struct Usage {
     /// Whether it was killed for running out of memory (its container's
     /// cgroup limit, or its Slurm job's).
     pub out_of_memory: bool,
+    /// Whether it was killed for running out of time (its Slurm job's limit).
+    pub timed_out: bool,
 }
 
 fn round3(x: f64) -> f64 {
@@ -53,6 +55,9 @@ impl Usage {
         if self.out_of_memory {
             out.push(("out_of_memory".into(), Json::Bool(true)));
         }
+        if self.timed_out {
+            out.push(("timed_out".into(), Json::Bool(true)));
+        }
         out
     }
 
@@ -75,6 +80,7 @@ impl Usage {
             peak_memory_bytes: (peak > 0).then_some(peak),
             source: "rusage",
             out_of_memory: false,
+            timed_out: false,
         }
     }
 }
@@ -267,6 +273,7 @@ mod tests {
                 peak_memory_bytes: Some(52428800),
                 source: "cgroup",
                 out_of_memory: false,
+                timed_out: false,
             }
         );
         let killed = "ugc-usage /sys/fs/cgroup/memory.events oom 1\n\
@@ -313,6 +320,7 @@ mod tests {
                 peak_memory_bytes: Some(10240 * 1024),
                 source: "sacct",
                 out_of_memory: false,
+                timed_out: false,
             })
         );
         let u = parse_sacct(text, "42").unwrap();

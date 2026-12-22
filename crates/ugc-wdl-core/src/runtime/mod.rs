@@ -2,6 +2,7 @@
 
 pub mod backend;
 pub mod cache;
+pub mod claim;
 pub mod container;
 pub mod download;
 pub mod driver;

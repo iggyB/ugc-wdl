@@ -75,6 +75,10 @@ pub enum Report {
         key: usize,
         result: Result<(), RunError>,
     },
+    /// Another run's claim on the task's call cache key has come to something
+    /// (see [`super::claim`]): look the key up again. `failed`: the holder's
+    /// task failed, and the task is not to wait for another holder.
+    Claim { key: usize, failed: bool },
     /// What the task hook printed, or why it failed (see [`super::hook`]).
     Hooked {
         key: usize,

@@ -1270,6 +1270,27 @@ pub(crate) mod tests {
         assert!(matches!(m.liveness(101.0), Liveness::Live { .. }));
     }
 
+    /// A call that waits for another run's claim on its call cache key says
+    /// so, until it's taken up again.
+    #[test]
+    fn waiting_for_another_run() {
+        let mut m = model_of(&[
+            r#"{"seq": 1, "time": 1.0, "kind": "run_start", "name": "w", "host": "h", "pid": 1}"#,
+            r#"{"seq": 2, "time": 1.1, "kind": "call", "call": "call-t", "state": "QUEUED", "name": "t", "callee": "t"}"#,
+            r#"{"seq": 3, "time": 1.2, "kind": "call", "call": "call-t", "state": "PENDING", "reason": "another run is computing it"}"#,
+        ]);
+        let t = m.call("call-t").unwrap();
+        assert_eq!(t.state, State::Pending);
+        assert_eq!(t.why(), "(another run is computing it)");
+        assert_eq!(t.pending_since, Some(1.2));
+        m.apply(&ev(
+            r#"{"seq": 4, "time": 9.0, "kind": "call", "call": "call-t", "state": "PENDING", "reason": ""}"#,
+        ));
+        let t = m.call("call-t").unwrap();
+        assert_eq!((t.state, t.why()), (State::Pending, String::new()));
+        assert_eq!(t.pending_since, Some(1.2));
+    }
+
     #[test]
     fn retries_and_subworkflows() {
         let m = model_of(&[

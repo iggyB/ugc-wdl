@@ -93,6 +93,9 @@ pub struct TaskRun {
     pub command: String,
     retries: i64,
     interruptions: i64,
+    /// The error of the attempt that is being retried, for the task hook and
+    /// for a hook that says not to retry.
+    last_failure: Option<RunError>,
     settings: Rc<Settings>,
     /// The directory of the task's WDL source (for WDL 1.2's relative paths).
     source_dir: String,
@@ -179,6 +182,7 @@ impl TaskRun {
             command: String::new(),
             retries: 0,
             interruptions: 0,
+            last_failure: None,
             settings,
             source_dir: task_source_dir,
             add_paths: RefCell::default(),
@@ -229,15 +233,33 @@ impl TaskRun {
 
     /// What to give the task hook, if one is configured and this is a task
     /// of the user's (not one of the downloads): the hook's command, and its
-    /// input.
+    /// input. `attempt` is the attempt about to be made; before a retry
+    /// (`attempt` over 1) the hook is asked only with `[task_runtime]
+    /// hook_retries`, and told how the attempt before ended (`ran_out`:
+    /// whether of memory, and of time).
     pub fn hook_request(
         &self,
         call_path: &str,
         limits: HostLimits,
+        attempt: u32,
+        ran_out: (bool, bool),
     ) -> Option<(Vec<String>, String)> {
         if self.settings.task_hook.is_empty() || self.run_id.starts_with("download-") {
             return None;
         }
+        if attempt > 1 && !self.settings.task_hook_retries {
+            return None;
+        }
+        let previous = (attempt > 1).then(|| {
+            let mut fields = self
+                .last_failure
+                .as_ref()
+                .map(RunError::json)
+                .unwrap_or_default();
+            fields.push(("out_of_memory".into(), Json::Bool(ran_out.0)));
+            fields.push(("timed_out".into(), Json::Bool(ran_out.1)));
+            fields
+        });
         let container = self.container.borrow();
         let subject = hook::Subject {
             task: &self.task.name,
@@ -246,6 +268,8 @@ impl TaskRun {
             run_dir: &self.run_dir,
             runtime: &container.runtime,
             limits,
+            attempt,
+            previous,
         };
         Some((
             self.settings.task_hook.clone(),
@@ -254,7 +278,9 @@ impl TaskRun {
     }
 
     /// Take what the task hook answered: set the runtime values it changed,
-    /// and log what it had to say.
+    /// and log what it had to say. Before a retry the hook may say that there
+    /// is to be none: the error of the attempt before is then the task's
+    /// (`Err`), as with no retries left.
     pub fn hooked(&mut self, printed: &str) -> Result<(), RunError> {
         let hook = &self.settings.task_hook[0];
         let wrong = |why: String| RunError::runtime(format!("task hook {hook}: {why}"));
@@ -275,6 +301,13 @@ impl TaskRun {
             let keys: Vec<String> = answer.runtime.iter().map(|(k, _)| k.clone()).collect();
             self.logger
                 .debug(msg!("task hook changed runtime values", keys = keys));
+        }
+        if let Some(reason) = answer.no_retry
+            && let Some(failure) = self.last_failure.take()
+        {
+            self.logger
+                .warning(msg!("task hook: the task is not retried", reason = reason));
+            return Err(failure);
         }
         Ok(())
     }
@@ -791,6 +824,24 @@ impl TaskRun {
         Some((old, new))
     }
 
+    /// Ask for `multiplier` times the wall time (`time_minutes`) for the next
+    /// attempt (up to `max` minutes, if positive), after one's job ran out of
+    /// it: returns the minutes before and after, or None if they can't grow
+    /// (the task has no time limit, or is at the maximum already).
+    pub fn raise_time(&mut self, multiplier: f64, max: i64) -> Option<(i64, i64)> {
+        let mut c = self.container.borrow_mut();
+        let old = c.runtime.slurm.time_minutes?;
+        let mut new = (old as f64 * multiplier).ceil() as i64;
+        if max > 0 {
+            new = new.min(max);
+        }
+        if new <= old {
+            return None;
+        }
+        c.runtime.slurm.time_minutes = Some(new);
+        Some((old, new))
+    }
+
     /// Decide what follows an attempt (miniwdl's `TaskContainer.run` and the
     /// retry logic of `_try_task`).
     ///
@@ -840,6 +891,7 @@ impl TaskRun {
         } else {
             return Err(exn);
         }
+        self.last_failure = Some(exn);
         Ok(Next::Retry(Chores {
             delete: self.work_to_delete(false),
             ..Chores::default()

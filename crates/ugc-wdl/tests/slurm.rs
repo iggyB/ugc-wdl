@@ -629,3 +629,79 @@ fn retry_with_more_memory() {
         "{sbatch:?}"
     );
 }
+
+const TIMEOUT_TWICE: &str = r#"version 1.1
+
+task slow {
+  command <<<
+    n=$(cat ../tries 2> /dev/null || echo 0)
+    echo $((n + 1)) > ../tries
+    if [ "$n" -ge 2 ]; then exit 0; fi
+    exit 43
+  >>>
+  runtime {
+    time_minutes: 10
+    maxRetries: 2
+  }
+}
+"#;
+
+fn times(dir: &Path) -> Vec<String> {
+    calls(dir, "sbatch")
+        .iter()
+        .map(|s| {
+            let words: Vec<&str> = s.split_whitespace().collect();
+            let i = words.iter().position(|w| *w == "--time").expect("--time");
+            words[i + 1].to_string()
+        })
+        .collect()
+}
+
+/// `[slurm] time_retry_multiplier`: a job ended for its time limit is
+/// submitted again asking for more, up to `time_minutes_max`.
+#[test]
+fn retry_with_more_time() {
+    let dir = scratch_dir("time");
+    std::fs::write(dir.join("w.wdl"), TIMEOUT_TWICE).unwrap();
+    let out = run(
+        &dir,
+        &[
+            ("MINIWDL__SCHEDULER__CONTAINER_BACKEND", "slurm_local"),
+            ("MINIWDL__SLURM__TIME_RETRY_MULTIPLIER", "3"),
+            ("MINIWDL__SLURM__TIME_MINUTES_MAX", "45"),
+        ],
+        &[],
+    );
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    // three times ten, then the maximum where three times thirty would pass it
+    assert_eq!(times(&dir), ["10", "30", "45"]);
+    assert!(
+        stderr.contains(
+            "out of time; the retry asks for more :: time_minutes: 10, retry_time_minutes: 30"
+        ),
+        "{stderr}"
+    );
+    let events = read(dir.join("runs/_LAST/.ugc/events.jsonl"));
+    assert!(
+        events.contains(
+            "\"state\": \"RETRYING\", \"attempt\": 1, \"timed_out\": true, \"time_minutes\": 30"
+        ),
+        "{events}"
+    );
+    assert!(
+        events.contains("\"attempt\": 2, \"timed_out\": true, \"time_minutes\": 45"),
+        "{events}"
+    );
+
+    // without the setting, the retries ask for the same, as miniwdl-slurm's do
+    let dir = scratch_dir("time-same");
+    std::fs::write(dir.join("w.wdl"), TIMEOUT_TWICE).unwrap();
+    let out = run(
+        &dir,
+        &[("MINIWDL__SCHEDULER__CONTAINER_BACKEND", "slurm_local")],
+        &[],
+    );
+    assert_eq!(out.status.code(), Some(0));
+    assert_eq!(times(&dir), ["10", "10", "10"]);
+}

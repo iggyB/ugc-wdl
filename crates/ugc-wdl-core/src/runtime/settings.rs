@@ -44,6 +44,9 @@ pub struct Settings {
     /// `[task_runtime] memory_retry_multiplier`: how much more memory to ask
     /// for after an attempt runs out.
     pub memory_retry_multiplier: f64,
+    /// `[task_runtime] hook_retries`: also ask the task hook before each
+    /// retry of a task, not only before its first attempt.
+    pub task_hook_retries: bool,
     /// `[task_runtime] hook`: the command of the task hook, if there is one
     /// (see `runtime::hook`).
     pub task_hook: Vec<String>,
@@ -86,6 +89,12 @@ pub struct Settings {
     pub slurm_scratch_env: String,
     /// `[slurm] scratch_mount`: where that directory goes in the container.
     pub slurm_scratch_mount: String,
+    /// `[slurm] time_retry_multiplier`: how much more time to ask for after
+    /// an attempt's job runs out of it.
+    pub slurm_time_retry_multiplier: f64,
+    /// `[slurm] time_minutes_max`: the most minutes such a retry asks for; 0
+    /// for no limit.
+    pub slurm_time_minutes_max: i64,
     /// `[slurm] lost_after`: the seconds a job may be missing from `squeue`
     /// while the accounting has it as not ended, before it's given up as
     /// lost; 0 for no limit.
@@ -99,6 +108,13 @@ pub struct Settings {
     pub call_cache_put: bool,
     /// `[call_cache] dir`, joined to `root` if relative.
     pub call_cache_dir: String,
+    /// `[call_cache] claim`: claim a call's cache key before computing it, and
+    /// wait for the result of a run that claimed it first (see
+    /// [`super::claim`]).
+    pub call_cache_claim: bool,
+    /// `[call_cache] claim_stale_after`: the seconds after which a claim that
+    /// its holder no longer keeps fresh is taken over.
+    pub call_cache_claim_stale_after: f64,
 
     /// `[download_cache] get`: use input files downloaded by earlier runs.
     pub download_cache_get: bool,
@@ -234,6 +250,7 @@ impl Settings {
             memory_limit_multiplier: config.get_float("task_runtime", "memory_limit_multiplier")?,
             memory_retry_multiplier: config.get_float("task_runtime", "memory_retry_multiplier")?,
             task_hook: strings(config, "task_runtime", "hook")?,
+            task_hook_retries: config.get_bool("task_runtime", "hook_retries")?,
             all_options: config.all_options(),
             runtime_defaults: ordered_dict(config, "task_runtime", "defaults")?,
             download_runtime_defaults: ordered_dict(config, "task_runtime", "download_defaults")?,
@@ -281,11 +298,15 @@ impl Settings {
                 }
                 mount
             },
+            slurm_time_retry_multiplier: config.get_float("slurm", "time_retry_multiplier")?,
+            slurm_time_minutes_max: config.get_int("slurm", "time_minutes_max")?,
             slurm_lost_after: config.get_int("slurm", "lost_after")?,
             log_json: config.get_bool("logging", "json").unwrap_or(false),
             call_cache_get: config.get_bool("call_cache", "get")?,
             call_cache_put: config.get_bool("call_cache", "put")?,
             call_cache_dir,
+            call_cache_claim: config.get_bool("call_cache", "claim")?,
+            call_cache_claim_stale_after: config.get_float("call_cache", "claim_stale_after")?,
             download_cache_get: config.get_bool("download_cache", "get")?,
             download_cache_put: config.get_bool("download_cache", "put")?,
             download_cache_dir,

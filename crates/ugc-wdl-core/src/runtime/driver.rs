@@ -19,6 +19,7 @@ use ugc_wdl_lang::typed::{Call, Callee, Task, Workflow};
 
 use super::backend::{Backend, DockerfileBuild, Handle, Isolation, Launch, Report, Reporter};
 use super::cache::{CallCache, call_cache_key};
+use super::claim::{Claimed, Claims};
 use super::container::HostLimits;
 use super::download::{self, TempFile, add_downloadable_defaults};
 use super::error::{Class, RunError};
@@ -59,6 +60,9 @@ struct Parent {
 enum Phase {
     /// Waiting for a task slot.
     Queued,
+    /// Waiting for another run, which has claimed its call cache key, to
+    /// store the result or give up (`[call_cache] claim`).
+    Claim,
     /// Waiting for its input URIs to download.
     Downloading,
     /// Waiting for the task hook's answer (`[task_runtime] hook`).
@@ -121,10 +125,20 @@ struct TaskSlot {
     attempt: u32,
     /// Whether its running attempt was killed for running out of memory.
     out_of_memory: bool,
+    /// Whether its running attempt's job was ended for running out of time.
+    timed_out: bool,
+    /// Whether the attempt being retried ran out of memory, and of time (for
+    /// the task hook).
+    ran_out: (bool, bool),
+    /// Whether the hook is being asked about a retry (whose working directory
+    /// is made after it has answered) rather than about the first attempt.
+    retrying: bool,
     /// Its call cache key, once looked up.
     cache_key: String,
     /// Whether its outputs came from the call cache.
     cached: bool,
+    /// Whether this run holds the claim on its call cache key.
+    claimed: bool,
     /// The logger its logger descends from, if not its workflow's.
     prefix: Option<Logger>,
     /// For a download of an input URI, what's being downloaded and for whom.
@@ -164,8 +178,12 @@ impl TaskSlot {
             since: Instant::now(),
             attempt: 0,
             out_of_memory: false,
+            timed_out: false,
+            ran_out: (false, false),
+            retrying: false,
             cache_key: String::new(),
             cached: false,
+            claimed: false,
             prefix: None,
             fetch: None,
             downloads: None,
@@ -286,6 +304,7 @@ pub struct Driver<'w> {
     tx: Sender<Report>,
     rx: Receiver<Report>,
     cache: Rc<CallCache>,
+    claims: Claims,
     /// Whether the top-level task or workflow's outputs came from the cache.
     top_cached: bool,
     events: Events,
@@ -301,6 +320,9 @@ pub struct Driver<'w> {
 
 type StartedHook<'w> = Box<dyn FnMut(&str) + 'w>;
 
+/// What a call that waits for another run's claim on its call cache key is
+/// `PENDING` for, in the event stream.
+const CLAIM_REASON: &str = "another run is computing it";
 const TICK: Duration = Duration::from_millis(250);
 const CONTROL_POLL: Duration = Duration::from_secs(1);
 const RUN_DIR_RETRY: Duration = Duration::from_millis(500);
@@ -345,9 +367,14 @@ impl<'w> Driver<'w> {
         } else {
             concurrency.max(cpus)
         };
+        let claims = Claims::new(
+            &settings,
+            format!("{} pid {}", hostname(), std::process::id()),
+        );
         Driver {
             settings,
             cache: Rc::new(cache),
+            claims,
             top_cached: false,
             root,
             sources,
@@ -651,6 +678,7 @@ impl<'w> Driver<'w> {
             Report::Usage { key, usage } => {
                 if self.tasks[key].phase == Phase::Running {
                     self.tasks[key].out_of_memory |= usage.out_of_memory;
+                    self.tasks[key].timed_out |= usage.timed_out;
                 }
                 let t = &self.tasks[key];
                 if t.phase == Phase::Running {
@@ -694,6 +722,7 @@ impl<'w> Driver<'w> {
                 self.attempt_ended(key, end);
                 self.admit();
             }
+            Report::Claim { key, failed } => self.claim_settled(key, failed),
             Report::Hooked { key, result } => {
                 if self.tasks[key].phase != Phase::Hook {
                     return;
@@ -703,8 +732,10 @@ impl<'w> Driver<'w> {
                     self.task_failed(key, RunError::terminated(quiet));
                     return;
                 }
+                let retrying = std::mem::take(&mut self.tasks[key].retrying);
                 let run = self.tasks[key].run.as_mut().expect("run");
                 match result.and_then(|printed| run.hooked(&printed)) {
+                    Ok(()) if retrying => self.new_attempt(key),
                     Ok(()) => self.next_attempt(key),
                     Err(e) => self.task_failed(key, e),
                 }
@@ -744,10 +775,7 @@ impl<'w> Driver<'w> {
                             Err(e) => self.task_failed(key, e),
                         }
                     }
-                    Then::Retry => match run.retry() {
-                        Ok(()) => self.next_attempt(key),
-                        Err(e) => self.task_failed(key, e),
-                    },
+                    Then::Retry => self.retry_attempt(key),
                     Then::Failed(e) => {
                         run.failed();
                         self.task_ended(key, Err(e));
@@ -1186,6 +1214,118 @@ impl<'w> Driver<'w> {
             }
             Ok((cache_key, None)) => self.tasks[t].cache_key = cache_key,
         }
+        if self.claim(t, true) {
+            self.begin_task(t);
+        }
+    }
+
+    /// With `[call_cache] claim`: claim the task's call cache key, so that
+    /// another run that comes to the same call waits for this one's result.
+    /// False if another run holds the claim and the task is to `wait` for
+    /// it: it does ([`Phase::Claim`]), and [`Driver::claim_settled`] takes it
+    /// up again.
+    fn claim(&mut self, t: usize, wait: bool) -> bool {
+        if !self.claims.enabled() || self.tasks[t].fetch.is_some() {
+            return true;
+        }
+        let key = self.tasks[t].cache_key.clone();
+        let logger = self.tasks[t].run.as_ref().expect("run").logger.clone();
+        match self.claims.claim(&key) {
+            Ok(Claimed::Held) => {
+                self.tasks[t].claimed = true;
+                true
+            }
+            // (one of those who waited with it is quicker: both run it)
+            Ok(Claimed::Other(_)) if !wait => true,
+            Ok(Claimed::Other(holder)) => {
+                logger.notice(msg!(
+                    "call cache: waiting for the run that is computing this call",
+                    holder = holder
+                ));
+                self.tasks[t].phase = Phase::Claim;
+                // (a task slot is its own by now: it waits as one does for
+                // CPUs or a job to start, and says for what)
+                let call = self.tasks[t].call.clone();
+                let reason = Json::Str(CLAIM_REASON.to_string());
+                self.events
+                    .call(&call, CallState::Pending, vec![("reason".into(), reason)]);
+                let reporter = Reporter {
+                    key: t,
+                    tx: self.tx.clone(),
+                };
+                self.claims.wait(&key, reporter);
+                false
+            }
+            Err(e) => {
+                // (a cache directory that can't be written to: the task runs
+                // as it would without claims)
+                logger.warning(msg!(
+                    "call cache: no claim, the task runs without one",
+                    message = e.to_string()
+                ));
+                true
+            }
+        }
+    }
+
+    /// The run that had claimed a task's call cache key stored its result,
+    /// was stopped or died: take the result, or claim the key and run the
+    /// task. If its task `failed`, the task runs here whether or not another
+    /// run that waited has the claim by now: a call that fails is tried by
+    /// all who waited at once, not by one after another.
+    fn claim_settled(&mut self, t: usize, failed: bool) {
+        if self.tasks[t].phase != Phase::Claim {
+            return;
+        }
+        if self.terminating || self.tasks[t].cancelled {
+            let quiet = !self.tasks[t].cancelled;
+            self.task_failed(t, RunError::terminated(quiet));
+            return;
+        }
+        let inputs = self.tasks[t].inputs.clone();
+        let task = self.tasks[t].task.clone();
+        let top = self.tasks[t].top;
+        match self.look_up(&task.name, task.digest(), &inputs, &task.interface.outputs) {
+            Err(e) => self.task_failed(t, e),
+            Ok((_, Some(cached))) => {
+                let finished = self.tasks[t]
+                    .run
+                    .as_mut()
+                    .expect("run")
+                    .finish_cached(&self.cache, &cached);
+                match finished {
+                    Ok(()) => {
+                        self.tasks[t].cached = true;
+                        self.top_cached |= top;
+                        self.task_ended(t, Ok(cached));
+                    }
+                    Err(e) => self.task_failed(t, e),
+                }
+            }
+            Ok((_, None)) => {
+                self.tasks[t].phase = Phase::Queued;
+                if failed {
+                    let run = self.tasks[t].run.as_ref().expect("run");
+                    run.logger.notice(
+                        "call cache: the task of the run that was computing this call failed; it runs here",
+                    );
+                }
+                if self.claim(t, !failed) {
+                    // (no longer waiting for another run)
+                    let call = self.tasks[t].call.clone();
+                    let reason = Json::Str(String::new());
+                    self.events
+                        .call(&call, CallState::Pending, vec![("reason".into(), reason)]);
+                    self.begin_task(t);
+                }
+            }
+        }
+    }
+
+    /// A task that isn't in the call cache starts: its input URIs first.
+    fn begin_task(&mut self, t: usize) {
+        let inputs = self.tasks[t].inputs.clone();
+        let task = self.tasks[t].task.clone();
         // download the input URIs, if any
         let inputs = add_downloadable_defaults(&task.interface.available_inputs, &inputs);
         let uris = download::uris(&inputs);
@@ -1227,11 +1367,18 @@ impl<'w> Driver<'w> {
         // the hook, if there is one, has its say on the runtime values
         // before the first attempt
         let slot = &self.tasks[t];
-        let request = slot
-            .run
-            .as_ref()
-            .expect("run")
-            .hook_request(&slot.call, self.limits);
+        let request = slot.run.as_ref().expect("run").hook_request(
+            &slot.call,
+            self.limits,
+            1,
+            (false, false),
+        );
+        self.ask_hook(t, request);
+    }
+
+    /// Run the task hook with `request`, if there is one, before the task's
+    /// next attempt.
+    fn ask_hook(&mut self, t: usize, request: Option<(Vec<String>, String)>) {
         match request {
             None => self.next_attempt(t),
             Some((argv, request)) => {
@@ -1245,6 +1392,36 @@ impl<'w> Driver<'w> {
                 };
                 super::hook::run(argv, request, reporter);
             }
+        }
+    }
+
+    /// A failed attempt of task `t` is to be tried again: a new working
+    /// directory, then the hook's say (`[task_runtime] hook_retries`), then
+    /// the attempt.
+    fn retry_attempt(&mut self, t: usize) {
+        let slot = &self.tasks[t];
+        let request = slot.run.as_ref().expect("run").hook_request(
+            &slot.call,
+            self.limits,
+            slot.attempt + 1,
+            slot.ran_out,
+        );
+        // (the new working directory is made once the hook has had its say:
+        // it may say that there is to be no retry)
+        if request.is_some() {
+            self.tasks[t].retrying = true;
+            self.ask_hook(t, request);
+        } else {
+            self.new_attempt(t);
+        }
+    }
+
+    /// Make ready for another attempt of task `t`, in a new working
+    /// directory, and start it.
+    fn new_attempt(&mut self, t: usize) {
+        match self.tasks[t].run.as_mut().expect("run").retry() {
+            Ok(()) => self.next_attempt(t),
+            Err(e) => self.task_failed(t, e),
         }
     }
 
@@ -1927,6 +2104,7 @@ impl<'w> Driver<'w> {
     fn attempt_decided(&mut self, t: usize, end: AttemptEnd) {
         let terminating = self.terminating || self.tasks[t].cancelled;
         let out_of_memory = std::mem::take(&mut self.tasks[t].out_of_memory);
+        let timed_out = std::mem::take(&mut self.tasks[t].timed_out);
         let slot = &mut self.tasks[t];
         let run = slot.run.as_mut().expect("run");
         match run.end_attempt(end, terminating) {
@@ -1949,12 +2127,16 @@ impl<'w> Driver<'w> {
                         fields.push(("memory_bytes".into(), Json::Int(new)));
                     }
                 }
-                self.events.call(&call, CallState::Retrying, fields);
-                if chores.is_empty() {
-                    match self.tasks[t].run.as_mut().expect("run").retry() {
-                        Ok(()) => self.next_attempt(t),
-                        Err(e) => self.task_failed(t, e),
+                if timed_out {
+                    fields.push(("timed_out".into(), Json::Bool(true)));
+                    if let Some(new) = self.more_time(t) {
+                        fields.push(("time_minutes".into(), Json::Int(new)));
                     }
+                }
+                self.events.call(&call, CallState::Retrying, fields);
+                self.tasks[t].ran_out = (out_of_memory, timed_out);
+                if chores.is_empty() {
+                    self.retry_attempt(t);
                 } else {
                     self.tidy(t, chores, Then::Retry);
                 }
@@ -1997,6 +2179,34 @@ impl<'w> Driver<'w> {
         }
     }
 
+    /// After the job of an attempt of task `t` ran out of time, ask for more
+    /// for the next (`[slurm] time_retry_multiplier`, up to
+    /// `time_minutes_max`), returning how many minutes.
+    fn more_time(&mut self, t: usize) -> Option<i64> {
+        let multiplier = self.settings.slurm_time_retry_multiplier;
+        if multiplier <= 1.0 {
+            return None;
+        }
+        let max = self.settings.slurm_time_minutes_max;
+        let run = self.tasks[t].run.as_mut()?;
+        match run.raise_time(multiplier, max) {
+            Some((old, new)) => {
+                run.logger.warning(msg!(
+                    "out of time; the retry asks for more",
+                    time_minutes = old,
+                    retry_time_minutes = new
+                ));
+                Some(new)
+            }
+            None => {
+                run.logger.warning(
+                    "out of time, but the retry can't ask for more (no time_minutes, or at time_minutes_max)",
+                );
+                None
+            }
+        }
+    }
+
     /// Fail a task that has a run directory: log it and write `error.json`.
     fn task_failed(&mut self, t: usize, e: RunError) {
         let Some(run) = self.tasks[t].run.as_mut() else {
@@ -2019,6 +2229,20 @@ impl<'w> Driver<'w> {
             return;
         }
         let slot = &mut self.tasks[t];
+        if std::mem::take(&mut slot.claimed) {
+            // (after the result went into the cache, if there is one)
+            match &result {
+                // its task failed: those who wait are told, and each runs it
+                Err(e) if !(slot.cancelled || e.root_cause().is_terminated()) => {
+                    self.claims.fail(&slot.cache_key);
+                }
+                // done, or stopped: one of those who wait takes the claim
+                _ => self.claims.release(&slot.cache_key),
+            }
+        }
+        if result.is_ok() && !slot.cached {
+            self.claims.stored(&slot.cache_key);
+        }
         slot.phase = Phase::Finished;
         slot.run = None;
         slot.handle = None;
@@ -2083,7 +2307,7 @@ impl<'w> Driver<'w> {
         }
         for t in 0..self.tasks.len() {
             match self.tasks[t].phase {
-                Phase::Image | Phase::Resources => {
+                Phase::Image | Phase::Resources | Phase::Claim => {
                     self.task_failed(t, RunError::terminated(true));
                 }
                 Phase::Building => {
@@ -2129,7 +2353,7 @@ impl<'w> Driver<'w> {
                     self.deferred.retain(|&(_, q)| q != t);
                     self.task_ended(t, Err(RunError::terminated(false)));
                 }
-                Phase::Image | Phase::Resources => {
+                Phase::Image | Phase::Resources | Phase::Claim => {
                     self.task_failed(t, RunError::terminated(false));
                 }
                 Phase::Building => {

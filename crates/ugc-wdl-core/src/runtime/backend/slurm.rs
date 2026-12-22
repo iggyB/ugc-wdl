@@ -618,14 +618,17 @@ fn outcome(job: &Job, end: &JobEnd, launch: &Launch, reporter: &Reporter) -> Att
         _ => Level::Warning,
     };
     let oom = end.state == "OUT_OF_MEMORY";
+    let timed_out = end.state == "TIMEOUT";
     match job_usage(job) {
         Some(mut u) => {
             u.out_of_memory = oom;
+            u.timed_out = timed_out;
             reporter.usage(u);
         }
-        None if oom => reporter.usage(Usage {
+        None if oom || timed_out => reporter.usage(Usage {
             source: "slurm",
-            out_of_memory: true,
+            out_of_memory: oom,
+            timed_out,
             ..Usage::default()
         }),
         None => {}

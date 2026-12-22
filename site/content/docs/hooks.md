@@ -28,6 +28,20 @@ partition or give it more memory without anything being run again.
 
 It isn't run for the tasks that download input files.
 
+With
+
+```ini
+[task_runtime]
+hook_retries = true
+```
+
+it also runs before each retry of a task (`runtime.maxRetries`, or
+`preemptible` after an interruption), once the attempt before has failed and
+ugc-wdl's own adjustments are made (more memory after running out of it, more
+time after a Slurm time limit, if those are set). It's then told how that
+attempt ended, and has the last word on what the retry asks for, or on whether
+there is a retry at all.
+
 ## What it's given
 
 One JSON object on its standard input:
@@ -40,6 +54,8 @@ One JSON object on its standard input:
   "call": "call-align-3",
   "call_path": "call-sample-0/call-align-3",
   "run_dir": "/runs/20261119_101500_wf/call-sample-0/call-align-3",
+  "attempt": 1,
+  "previous": null,
   "runtime": {"docker": "ubuntu:22.04", "cpu": 8, "memory_reservation": 17179869184},
   "limits": {"cpu": null, "mem_bytes": null},
   "config": {"scheduler": {"task_concurrency": "50"}, "site": {"policy": "/opt/site/policy.tsv"}}
@@ -48,6 +64,19 @@ One JSON object on its standard input:
 
 - `task` is the task's name in its WDL document, and `call` the call's
   directory name; `call_path` is that directory relative to the run's.
+- `attempt` is the attempt the task is about to make, from 1. Before a retry
+  (`hook_retries`) it's 2 or more and `previous` says how the attempt before
+  ended: the members of that attempt's error as in `error.json` (`error`, the
+  class; for a failed command `exit_status`, `stderr_file` and `stdout_file`;
+  with Slurm `slurm_job` and `slurm_state`), and `out_of_memory` and
+  `timed_out`, true if it was killed for memory or ended for its time limit.
+  For example:
+
+  ```json
+  "attempt": 2,
+  "previous": {"error": "CommandFailed", "exit_status": 1, "slurm_job": "4711",
+               "slurm_state": "TIMEOUT", "out_of_memory": false, "timed_out": true}
+  ```
 - `runtime` holds the evaluated values under miniwdl's names for them:
   `docker`, `cpu`, `memory_reservation` and `memory_limit` (bytes),
   `maxRetries`, `preemptible`, `returnCodes`, and for Slurm `time_minutes`,
@@ -79,6 +108,11 @@ One JSON object on its standard output, or nothing at all:
   `preemptible`, `docker`, `time_minutes`, `slurm_partition`,
   `slurm_partition_gpu`, `slurm_account`, `slurm_account_gpu`,
   `slurm_constraint`, `gpuCount` and `gpuType`.
+- Before a retry, `"retry": false` ends the retries: the task fails with the
+  error of the attempt before, as it would have with none left, and the log
+  says `task hook: the task is not retried` with the answer's `"reason"`. Use
+  it for a failure that more of the same can't cure, such as a request the
+  cluster refuses. Before the first attempt it's ignored.
 - Each record of `log` becomes a line of the task's log, and so of
   `workflow.log` and, with `--log-json`, `workflow.log.json`, with its
   `fields`. The levels are `debug`, `verbose`, `info` (the default),
@@ -91,3 +125,7 @@ that sets a value that can't be set.
 The values are applied as given: the hook is the last word, after the caps.
 The task's command has been written by then, so a WDL 1.2 command that uses
 `task.cpu` or `task.memory` sees the values from before the hook.
+
+A hook written in shell should print what it read with `printf '%s'`, not
+`echo`, which in some shells turns the `\n` of a JSON string into a line
+break.
