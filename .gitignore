@@ -1,0 +1,5 @@
+/target
+/site/public
+# what trying ugc-wdl out in the repository leaves behind
+_LAST
+/miniwdl_singularity_cache/

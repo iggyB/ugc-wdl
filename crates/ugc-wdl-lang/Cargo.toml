@@ -1,0 +1,12 @@
+[package]
+name = "ugc-wdl-lang"
+description = "WDL front end for ugc-wdl, ported from miniwdl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+regex-automata = "0.4"
+serde_json.workspace = true

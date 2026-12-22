@@ -1,0 +1,34 @@
+# Benchmark results shown on the home and benchmarks pages: wall-clock seconds
+# for a scatter of trivial tasks (the Benchmarks page has the workflow), on a
+# 4-CPU Linux VM, against miniwdl 1.15.0 (and miniwdl-slurm 0.4.0 for Slurm).
+
+[[result]]
+name = "1,000-way scatter, Docker"
+ugc = 126
+miniwdl = 398
+home = true
+
+[[result]]
+name = "100-way scatter, Apptainer"
+note = "miniwdl's default config pulls the image for every task"
+ugc = 6.8
+miniwdl = 85
+home = true
+
+[[result]]
+name = "200-way scatter, Apptainer with image_cache"
+ugc = 11.1
+miniwdl = 12.3
+
+[[result]]
+name = "20-way scatter, Slurm"
+note = "miniwdl-slurm 0.4.0, one-node Slurm 23.11 cluster"
+ugc = 5.4
+miniwdl = 10.8
+home = true
+
+[[result]]
+name = "200-way scatter, Slurm"
+note = "the test cluster starts about one job a second"
+ugc = 50
+miniwdl = 77

@@ -1,0 +1,28 @@
+[workspace]
+# (3: `cargo update` and `cargo add` keep to versions that build with
+# rust-version, below)
+resolver = "3"
+members = ["crates/ugc-wdl-core", "crates/ugc-wdl-lang", "crates/ugc-wdl"]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2024"
+# The oldest Rust that builds the workspace with Cargo.lock as it is, which
+# the "Minimum Rust" workflow checks. CI and releases use the toolchain in
+# rust-toolchain.toml.
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/iggyB/ugc-wdl"
+
+[workspace.dependencies]
+ugc-wdl-core = { path = "crates/ugc-wdl-core" }
+ugc-wdl-lang = { path = "crates/ugc-wdl-lang" }
+clap = { version = "4", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

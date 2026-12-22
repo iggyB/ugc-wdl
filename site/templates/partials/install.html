@@ -1,0 +1,20 @@
+{# Download, check and install commands for each release target. #}
+<div class="tabs">
+  <div class="tabbar">
+    <div role="tablist" aria-label="Platform">
+      {% for t in config.extra.targets %}
+      <button role="tab" type="button" aria-selected="{% if loop.first %}true{% else %}false{% endif %}">{{ t.label }}</button>
+      {% endfor %}
+    </div>
+    <button class="copy" type="button">Copy</button>
+  </div>
+  {% for t in config.extra.targets %}
+  <div role="tabpanel" class="term"{% if not loop.first %} hidden{% endif %}>
+<pre><code>f=ugc-wdl-{{ config.extra.version }}-{{ t.target }}
+curl -L --remote-name-all \
+  {{ config.extra.repo }}/releases/download/{{ config.extra.version }}/$f.tar.gz{,.sha256}
+{{ t.sum }} $f.tar.gz.sha256
+tar xzf $f.tar.gz && install $f/ugc-wdl ~/.local/bin/</code></pre>
+  </div>
+  {% endfor %}
+</div>

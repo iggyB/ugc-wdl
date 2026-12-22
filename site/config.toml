@@ -1,0 +1,27 @@
+# The ugc-wdl website, built with Zola (https://www.getzola.org) and
+# published to GitHub Pages by .github/workflows/site.yml.
+base_url = "https://iggyb.github.io/ugc-wdl"
+title = "ugc-wdl"
+description = "A fast, single-binary drop-in replacement for miniwdl, with Slurm built in."
+compile_sass = false
+build_search_index = false
+generate_feeds = false
+
+[markdown]
+highlight_code = true
+highlight_theme = "css"
+highlight_themes_css = [
+  { theme = "base16-ocean-light", filename = "syntax-light.css" },
+  { theme = "base16-ocean-dark", filename = "syntax-dark.css" },
+]
+smart_punctuation = false
+
+[extra]
+repo = "https://github.com/iggyB/ugc-wdl"
+# The release the install instructions download; CI checks that it is the
+# workspace version in Cargo.toml.
+version = "v0.3.0"
+targets = [
+  { label = "Linux x86_64", target = "x86_64-unknown-linux-musl", sum = "sha256sum -c" },
+  { label = "Linux arm64", target = "aarch64-unknown-linux-musl", sum = "sha256sum -c" },
+]

@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% block body_class %}home{% endblock body_class %}
+{% block main %}
+<main>
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">WDL workflow runner · Rust · MIT</p>
+        <h1>A fast, single-binary drop-in for miniwdl.</h1>
+        <p class="lede">ugc-wdl runs your WDL 1.0, 1.1 and 1.2 workflows with the same commands,
+          <code>miniwdl.cfg</code>, run directories and caches as miniwdl. It's one static
+          file, it's quicker, and it runs tasks as Slurm jobs out of the box.</p>
+        <p class="cta">
+          <a class="button primary" href="{{ get_url(path='@/docs/install.md') }}">Install</a>
+          <a class="button" href="{{ get_url(path='@/docs/quickstart.md') }}">Quickstart</a>
+          <a class="button ghost" href="{{ config.extra.repo }}">GitHub</a>
+        </p>
+      </div>
+      <div class="hero-term">
+        {% include "partials/install.html" %}
+      </div>
+    </div>
+  </section>
+
+  <section class="shot">
+    <div class="wrap">
+      <img src="{{ get_url(path='tui/calls.svg') }}" alt="The ugc-wdl TUI following a workflow run: calls with their states, a scatter folded into a progress bar, and a failed call." width="1100">
+      <p class="caption"><code>ugc-wdl run --tui</code> runs the workflow in the background and follows it.
+        Quit, lose your ssh session, and pick it up again with <code>ugc-wdl tui</code>.</p>
+    </div>
+  </section>
+
+  <section class="features">
+    <div class="wrap grid3">
+      <div class="card">
+        <h3>Drop-in</h3>
+        <p>Same flags, <code>miniwdl.cfg</code>, <code>MINIWDL__</code> variables, run directory,
+          output JSON and exit codes. Link it as <code>miniwdl</code> and keep going.</p>
+        <a href="{{ get_url(path='@/docs/from-miniwdl.md') }}">Switching from miniwdl</a>
+      </div>
+      <div class="card">
+        <h3>Slurm built in</h3>
+        <p>The miniwdl-slurm plugin, natively: the same runtime keys and <code>sbatch</code> options,
+          one <code>squeue</code> tracker instead of a waiting <code>sbatch</code> per task.</p>
+        <a href="{{ get_url(path='@/docs/slurm.md') }}">Running on Slurm</a>
+      </div>
+      <div class="card">
+        <h3>Your containers</h3>
+        <p>Docker, Podman, udocker, Singularity or Apptainer, or plain processes on the host.
+          Images are pulled once per run, and Apptainer is found when Singularity isn't.</p>
+        <a href="{{ get_url(path='@/docs/docker.md') }}">Backends</a>
+      </div>
+      <div class="card">
+        <h3>A terminal UI</h3>
+        <p>Calls, scatters, logs, Slurm jobs and config in one view. Cancel a call or the whole run
+          from any machine that sees the run directory.</p>
+        <a href="{{ get_url(path='@/docs/tui.md') }}">Watching a run</a>
+      </div>
+      <div class="card">
+        <h3>Run reports</h3>
+        <p>Each task's time, CPU and peak memory, on every backend, in one HTML page with a
+          timeline. A task that runs out of memory can be retried with more.</p>
+        <a href="{{ get_url(path='@/docs/reports.md') }}">Run reports</a>
+      </div>
+      <div class="card">
+        <h3>Check before you run</h3>
+        <p><code>check -i</code> catches misspelled, mistyped and missing inputs and missing files.
+          <code>run --dry-run</code> shows the calls a run would make, without running them.</p>
+        <a href="{{ get_url(path='@/docs/checking.md') }}">Checking a run</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="speed">
+    <div class="wrap two-col">
+      <div>
+        <h2>Less waiting on the runner</h2>
+        <p>The same scatter of trivial tasks, same outputs, on a 4-CPU VM. Most of what's left
+          is the container runtime starting containers. Without containers, the 1,000-way
+          scatter takes about 2 seconds.</p>
+        <a href="{{ get_url(path='@/benchmarks.md') }}">All results and how to reproduce them</a>
+      </div>
+      {% set home_only = true %}{% include "partials/bench.html" %}
+    </div>
+  </section>
+
+  <section class="report">
+    <div class="wrap two-col">
+      <div>
+        <h2>See where the time went</h2>
+        <p>Every attempt records its wall time, CPU time and peak memory, from the process tree,
+          the container's cgroup or Slurm's accounting. <code>ugc-wdl report</code> turns a run
+          into one page: a timeline of every attempt, and each task's peak memory against what it
+          asked for. <code>trace.tsv</code> has the same rows for your own analysis.</p>
+        <a href="{{ get_url(path='report/example.html') }}">Open an example report</a>
+      </div>
+      <a class="report-preview" href="{{ get_url(path='report/example.html') }}"><img src="{{ get_url(path='report/example.png') }}" alt="A run report: the run's summary, then a timeline of 50 task attempts, each waiting in grey and running in blue." loading="lazy"></a>
+    </div>
+  </section>
+
+  <section class="compat">
+    <div class="wrap two-col">
+      <div>
+        <h2>Checked against miniwdl before every release</h2>
+        <p>miniwdl 1.15.0 and ugc-wdl are run side by side and must give identical results:
+          every document in miniwdl's test corpus parsed and checked, thousands of expressions
+          evaluated, the WDL 1.1 and 1.2 specs' examples run in each container runtime and on
+          Slurm, and both reusing each other's call and download caches.</p>
+        <a href="{{ get_url(path='@/docs/compatibility.md') }}">What matches, and the known gaps</a>
+      </div>
+      <div class="term">
+<pre><code><span class="dim"># keep your scripts, configs and cache</span>
+ln -s "$(command -v ugc-wdl)" ~/.local/bin/miniwdl
+miniwdl run hello.wdl who=world
+<span class="dim">{
+  "dir": "/home/me/20261002_083704_hello",
+  "outputs": {
+    "hello.greeting": "Hello, world!"
+  }
+}</span></code></pre>
+      </div>
+    </div>
+  </section>
+</main>
+{% endblock main %}

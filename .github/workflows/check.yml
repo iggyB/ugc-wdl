@@ -1,0 +1,34 @@
+# Formatting, clippy and the tests (which need no containers, Slurm or
+# network), on every push to main and every pull request.
+
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust toolchain that rust-toolchain.toml names
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Build without the TUI
+        run: cargo clippy -p ugc-wdl --all-targets --locked --no-default-features -- -D warnings
+      - run: cargo test --workspace --locked

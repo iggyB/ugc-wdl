@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ config.title }}{% endblock title %}</title>
+  <meta name="description" content="{% block description %}{{ config.description }}{% endblock description %}">
+  <link rel="icon" href="{{ get_url(path='favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ get_url(path='style.css', cachebust=true) }}">
+  <link rel="stylesheet" href="{{ get_url(path='syntax-light.css') }}" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="{{ get_url(path='syntax-dark.css') }}" media="(prefers-color-scheme: dark)">
+</head>
+<body class="{% block body_class %}{% endblock body_class %}">
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="{{ get_url(path='/') }}"><span class="prompt">$</span> ugc-wdl</a>
+      <nav>
+        <a href="{{ get_url(path='@/docs/_index.md') }}">Docs</a>
+        <a href="{{ get_url(path='@/benchmarks.md') }}">Benchmarks</a>
+        <a href="{{ config.extra.repo }}/releases">Releases</a>
+        <a href="{{ config.extra.repo }}">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  {% block main %}{% endblock main %}
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>ugc-wdl is MIT licensed.</span>
+      <a href="{{ config.extra.repo }}">Source on GitHub</a>
+      <a href="{{ config.extra.repo }}/issues">Report an issue</a>
+    </div>
+  </footer>
+  <script>
+    // Install tabs: show the snippet for the chosen platform, defaulting to
+    // the visitor's own when it can be told from the user agent.
+    for (const tabs of document.querySelectorAll('.tabs')) {
+      const pick = (i) => tabs.querySelectorAll('[role=tab]').forEach((t, j) => {
+        t.setAttribute('aria-selected', i === j);
+        tabs.querySelectorAll('[role=tabpanel]')[j].hidden = i !== j;
+      });
+      tabs.querySelectorAll('[role=tab]').forEach((t, i) => t.addEventListener('click', () => pick(i)));
+      const ua = navigator.userAgent;
+      if (/Mac/.test(ua)) pick(2);
+    }
+    for (const b of document.querySelectorAll('.tabs button.copy')) {
+      b.addEventListener('click', () => {
+        const panel = [...b.closest('.tabs').querySelectorAll('[role=tabpanel]')].find((p) => !p.hidden);
+        navigator.clipboard?.writeText(panel.querySelector('code').innerText).then(() => {
+          b.textContent = 'Copied';
+          setTimeout(() => (b.textContent = 'Copy'), 1500);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

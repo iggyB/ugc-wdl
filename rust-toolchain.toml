@@ -1,0 +1,7 @@
+# The toolchain CI and the release builds use, so that a new Rust release (and
+# the lints it adds to clippy) arrives as a change to this file. The oldest
+# toolchain that builds the workspace is Cargo.toml's rust-version.
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

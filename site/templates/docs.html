@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ section.title }} · {{ config.title }}{% endblock title %}
+{% block main %}
+<main class="wrap docs">
+  {% include "partials/sidebar.html" %}
+  <article class="prose">
+    <h1>{{ section.title }}</h1>
+    {{ section.content | safe }}
+    {% set_global group = "" %}
+    {% for p in section.pages %}
+    {% if p.extra.group != group %}{% set_global group = p.extra.group %}<h2>{{ group }}</h2>{% endif %}
+    <p class="toc-item"><a href="{{ p.permalink }}">{{ p.title }}</a>{% if p.description %}: {{ p.description }}{% endif %}</p>
+    {% endfor %}
+  </article>
+</main>
+{% endblock main %}

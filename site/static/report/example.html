@@ -1,0 +1,297 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>variants · ugc-wdl report</title><style>
+:root{--bg:#fbfbfa;--fg:#1d1d1b;--muted:#6b6b66;--line:#e3e2de;--card:#ffffff;
+--wait:#d9d8d3;--done:#2f6fb2;--failed:#c8433a;--cancelled:#b8861b;--retried:#d07a2d;--cached:#8f8f89;--running:#5a9e6f;--warn:#a8531a}
+@media (prefers-color-scheme:dark){:root{--bg:#18181a;--fg:#ececea;--muted:#a1a19b;--line:#33332f;--card:#212123;
+--wait:#3b3b38;--done:#5c97d6;--failed:#e0675e;--cancelled:#d3a640;--retried:#e59a55;--cached:#77776f;--running:#72b886;--warn:#e59a55}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1200px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:32px 0 10px}
+.sub{color:var(--muted);margin:0 0 16px;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.tile span{color:var(--muted);font-size:12px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600;color:#fff;background:var(--running)}
+.badge.done{background:var(--done)}.badge.failed{background:var(--failed)}.badge.cancelled{background:var(--cancelled)}
+.err{color:var(--failed);margin:8px 0 0;white-space:pre-wrap}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:5px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--muted);font-size:12px;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+td.n,th.n{text-align:right}tr:last-child td{border-bottom:0}
+.warn{color:var(--warn);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:14px;color:var(--muted);font-size:12px;margin:0 0 8px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+svg{display:block;width:100%;min-width:720px;height:auto}
+svg text{fill:var(--muted);font-size:11px}
+.bar-wait{fill:var(--wait)}.bar-done{fill:var(--done)}.bar-failed{fill:var(--failed)}.bar-cancelled{fill:var(--cancelled)}
+.bar-retried{fill:var(--retried)}.bar-cached{fill:var(--cached)}.bar-running{fill:var(--running)}
+.grid{stroke:var(--line)}
+.note{color:var(--muted);font-size:12px;margin-top:8px}
+</style></head><body><main><h1>variants <span class="badge done">done</span></h1><p class="sub">/tmp/cohort/20261222_005345_variants · local backend · on vm · started 2026-12-22 00:53:45.792</p><div class="tiles" style="margin-top:16px"><div class="tile"><b>41s</b><span>wall time</span></div><div class="tile"><b>50</b><span>tasks done</span></div><div class="tile"><b>0</b><span>from the call cache</span></div><div class="tile"><b>0 / 0</b><span>failed / retried attempts</span></div><div class="tile"><b>22s</b><span>CPU time, all tasks</span></div><div class="tile"><b>386 MiB</b><span>largest peak memory</span></div></div><h2>Timeline</h2><div class="legend"><span><i style="background:var(--wait)"></i>waiting (queued, image, resources)</span><span><i style="background:var(--done)"></i>done</span><span><i style="background:var(--running)"></i>running</span><span><i style="background:var(--retried)"></i>failed, retried</span><span><i style="background:var(--failed)"></i>failed</span><span><i style="background:var(--cancelled)"></i>cancelled</span><span><i style="background:var(--cached)"></i>from the call cache</span></div><div class="wrap" style="padding:8px"><svg viewBox="0 0 1000 824.0" role="img" aria-label="Timeline of the run's tasks"><line class="grid" x1="230.0" x2="230.0" y1="16" y2="824.0"/><text x="230.0" y="12" text-anchor="middle">0</text><line class="grid" x1="414.2" x2="414.2" y1="16" y2="824.0"/><text x="414.2" y="12" text-anchor="middle">10s</text><line class="grid" x1="598.4" x2="598.4" y1="16" y2="824.0"/><text x="598.4" y="12" text-anchor="middle">20s</text><line class="grid" x1="782.6" x2="782.6" y1="16" y2="824.0"/><text x="782.6" y="12" text-anchor="middle">30s</text><line class="grid" x1="966.8" x2="966.8" y1="16" y2="824.0"/><text x="966.8" y="12" text-anchor="middle">40s</text><g><title>call-index_reference
+done
+waited 0.0s
+ran 2.0s
+CPU 0.0s
+peak memory 6.6 MiB</title><text x="222.0" y="30.0" text-anchor="end">call-index_reference</text><rect class="bar-done" x="230.1" y="20.0" width="37.2" height="12.0" rx="1"/></g><g><title>call-align-00-NA12878
+done
+waited 0.0s
+ran 4.8s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="46.0" text-anchor="end">call-align-00-NA12878</text><rect class="bar-done" x="267.4" y="36.0" width="88.0" height="12.0" rx="1"/></g><g><title>call-align-01-NA12891
+done
+waited 0.0s
+ran 5.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="62.0" text-anchor="end">call-align-01-NA12891</text><rect class="bar-done" x="267.4" y="52.0" width="105.5" height="12.0" rx="1"/></g><g><title>call-align-02-NA12892
+done
+waited 0.0s
+ran 4.8s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="78.0" text-anchor="end">call-align-02-NA12892</text><rect class="bar-done" x="267.4" y="68.0" width="88.0" height="12.0" rx="1"/></g><g><title>call-align-03-HG00096
+done
+waited 0.0s
+ran 7.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="94.0" text-anchor="end">call-align-03-HG00096</text><rect class="bar-done" x="267.4" y="84.0" width="142.5" height="12.0" rx="1"/></g><g><title>call-align-04-HG00097
+done
+waited 0.0s
+ran 2.8s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="110.0" text-anchor="end">call-align-04-HG00097</text><rect class="bar-done" x="267.4" y="100.0" width="51.1" height="12.0" rx="1"/></g><g><title>call-align-05-HG00099
+done
+waited 0.0s
+ran 4.6s
+CPU 0.6s
+peak memory 194 MiB</title><text x="222.0" y="126.0" text-anchor="end">call-align-05-HG00099</text><rect class="bar-done" x="267.4" y="116.0" width="85.3" height="12.0" rx="1"/></g><g><title>call-align-06-HG00100
+done
+waited 2.8s
+ran 3.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="142.0" text-anchor="end">call-align-06-HG00100</text><rect class="bar-wait" x="267.3" y="132.0" width="51.2" height="12.0"/><rect class="bar-done" x="318.5" y="132.0" width="68.6" height="12.0" rx="1"/></g><g><title>call-align-07-HG00101
+done
+waited 4.6s
+ran 3.8s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="158.0" text-anchor="end">call-align-07-HG00101</text><rect class="bar-wait" x="267.3" y="148.0" width="85.4" height="12.0"/><rect class="bar-done" x="352.7" y="148.0" width="69.6" height="12.0" rx="1"/></g><g><title>call-align-08-HG00102
+done
+waited 4.8s
+ran 5.6s
+CPU 0.6s
+peak memory 194 MiB</title><text x="222.0" y="174.0" text-anchor="end">call-align-08-HG00102</text><rect class="bar-wait" x="267.3" y="164.0" width="88.1" height="12.0"/><rect class="bar-done" x="355.4" y="164.0" width="102.8" height="12.0" rx="1"/></g><g><title>call-align-09-HG00103
+done
+waited 4.8s
+ran 7.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="190.0" text-anchor="end">call-align-09-HG00103</text><rect class="bar-wait" x="267.3" y="180.0" width="88.1" height="12.0"/><rect class="bar-done" x="355.4" y="180.0" width="142.5" height="12.0" rx="1"/></g><g><title>call-align-10-HG00105
+done
+waited 5.7s
+ran 2.6s
+CPU 0.6s
+peak memory 194 MiB</title><text x="222.0" y="206.0" text-anchor="end">call-align-10-HG00105</text><rect class="bar-wait" x="267.3" y="196.0" width="105.7" height="12.0"/><rect class="bar-done" x="373.0" y="196.0" width="47.4" height="12.0" rx="1"/></g><g><title>call-align-11-HG00106
+done
+waited 6.5s
+ran 4.6s
+CPU 0.6s
+peak memory 194 MiB</title><text x="222.0" y="222.0" text-anchor="end">call-align-11-HG00106</text><rect class="bar-wait" x="267.3" y="212.0" width="119.8" height="12.0"/><rect class="bar-done" x="387.2" y="212.0" width="84.3" height="12.0" rx="1"/></g><g><title>call-align-12-HG00107
+done
+waited 7.7s
+ran 2.6s
+CPU 0.6s
+peak memory 194 MiB</title><text x="222.0" y="238.0" text-anchor="end">call-align-12-HG00107</text><rect class="bar-wait" x="267.3" y="228.0" width="142.6" height="12.0"/><rect class="bar-done" x="409.9" y="228.0" width="48.3" height="12.0" rx="1"/></g><g><title>call-align-13-HG00108
+done
+waited 8.3s
+ran 4.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="254.0" text-anchor="end">call-align-13-HG00108</text><rect class="bar-wait" x="267.3" y="244.0" width="153.1" height="12.0"/><rect class="bar-done" x="420.4" y="244.0" width="87.1" height="12.0" rx="1"/></g><g><title>call-align-14-HG00109
+done
+waited 8.4s
+ran 7.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="270.0" text-anchor="end">call-align-14-HG00109</text><rect class="bar-wait" x="267.3" y="260.0" width="154.9" height="12.0"/><rect class="bar-done" x="422.3" y="260.0" width="142.5" height="12.0" rx="1"/></g><g><title>call-align-15-HG00110
+done
+waited 10s
+ran 4.5s
+CPU 0.5s
+peak memory 98 MiB</title><text x="222.0" y="286.0" text-anchor="end">call-align-15-HG00110</text><rect class="bar-wait" x="267.3" y="276.0" width="190.9" height="12.0"/><rect class="bar-done" x="458.3" y="276.0" width="83.4" height="12.0" rx="1"/></g><g><title>call-align-16-HG00111
+done
+waited 10s
+ran 3.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="302.0" text-anchor="end">call-align-16-HG00111</text><rect class="bar-wait" x="267.3" y="292.0" width="191.0" height="12.0"/><rect class="bar-done" x="458.3" y="292.0" width="68.6" height="12.0" rx="1"/></g><g><title>call-align-17-HG00112
+done
+waited 11s
+ran 6.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="318.0" text-anchor="end">call-align-17-HG00112</text><rect class="bar-wait" x="267.3" y="308.0" width="204.2" height="12.0"/><rect class="bar-done" x="471.5" y="308.0" width="124.1" height="12.0" rx="1"/></g><g><title>call-align-18-HG00113
+done
+waited 13s
+ran 5.5s
+CPU 0.5s
+peak memory 98 MiB</title><text x="222.0" y="334.0" text-anchor="end">call-align-18-HG00113</text><rect class="bar-wait" x="267.3" y="324.0" width="230.6" height="12.0"/><rect class="bar-done" x="498.0" y="324.0" width="101.9" height="12.0" rx="1"/></g><g><title>call-align-19-HG00114
+done
+waited 13s
+ran 4.8s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="350.0" text-anchor="end">call-align-19-HG00114</text><rect class="bar-wait" x="267.3" y="340.0" width="240.2" height="12.0"/><rect class="bar-done" x="507.5" y="340.0" width="88.0" height="12.0" rx="1"/></g><g><title>call-align-20-HG00115
+done
+waited 14s
+ran 6.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="366.0" text-anchor="end">call-align-20-HG00115</text><rect class="bar-wait" x="267.3" y="356.0" width="259.6" height="12.0"/><rect class="bar-done" x="526.9" y="356.0" width="124.0" height="12.0" rx="1"/></g><g><title>call-align-21-HG00116
+done
+waited 15s
+ran 7.6s
+CPU 0.6s
+peak memory 194 MiB</title><text x="222.0" y="382.0" text-anchor="end">call-align-21-HG00116</text><rect class="bar-wait" x="267.3" y="372.0" width="274.4" height="12.0"/><rect class="bar-done" x="541.7" y="372.0" width="139.8" height="12.0" rx="1"/></g><g><title>call-align-22-HG00117
+done
+waited 16s
+ran 5.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="398.0" text-anchor="end">call-align-22-HG00117</text><rect class="bar-wait" x="267.3" y="388.0" width="297.5" height="12.0"/><rect class="bar-done" x="564.8" y="388.0" width="105.6" height="12.0" rx="1"/></g><g><title>call-align-23-HG00118
+done
+waited 18s
+ran 5.7s
+CPU 0.7s
+peak memory 386 MiB</title><text x="222.0" y="414.0" text-anchor="end">call-align-23-HG00118</text><rect class="bar-wait" x="267.3" y="404.0" width="328.2" height="12.0"/><rect class="bar-done" x="595.6" y="404.0" width="105.6" height="12.0" rx="1"/></g><g><title>call-call_variants-04-HG00097
+done
+waited 15s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="430.0" text-anchor="end">call-call_variants-04-HG00097</text><rect class="bar-wait" x="318.5" y="420.0" width="277.1" height="12.0"/><rect class="bar-done" x="595.6" y="420.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-call_variants-05-HG00099
+done
+waited 13s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="446.0" text-anchor="end">call-call_variants-05-HG00099</text><rect class="bar-wait" x="352.7" y="436.0" width="247.2" height="12.0"/><rect class="bar-done" x="599.9" y="436.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-call_variants-00-NA12878
+done
+waited 16s
+ran 4.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="462.0" text-anchor="end">call-call_variants-00-NA12878</text><rect class="bar-wait" x="355.4" y="452.0" width="295.6" height="12.0"/><rect class="bar-done" x="651.0" y="452.0" width="78.8" height="12.0" rx="1"/></g><g><title>call-call_variants-02-NA12892
+done
+waited 16s
+ran 2.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="478.0" text-anchor="end">call-call_variants-02-NA12892</text><rect class="bar-wait" x="355.4" y="468.0" width="300.5" height="12.0"/><rect class="bar-done" x="655.9" y="468.0" width="41.8" height="12.0" rx="1"/></g><g><title>call-call_variants-01-NA12891
+done
+waited 16s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="494.0" text-anchor="end">call-call_variants-01-NA12891</text><rect class="bar-wait" x="373.0" y="484.0" width="287.3" height="12.0"/><rect class="bar-done" x="660.2" y="484.0" width="97.2" height="12.0" rx="1"/></g><g><title>call-call_variants-06-HG00100
+done
+waited 15s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="510.0" text-anchor="end">call-call_variants-06-HG00100</text><rect class="bar-wait" x="387.1" y="500.0" width="283.3" height="12.0"/><rect class="bar-done" x="670.4" y="500.0" width="97.3" height="12.0" rx="1"/></g><g><title>call-call_variants-03-HG00096
+done
+waited 15s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="526.0" text-anchor="end">call-call_variants-03-HG00096</text><rect class="bar-wait" x="409.9" y="516.0" width="271.6" height="12.0"/><rect class="bar-done" x="681.5" y="516.0" width="97.3" height="12.0" rx="1"/></g><g><title>call-call_variants-10-HG00105
+done
+waited 15s
+ran 4.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="542.0" text-anchor="end">call-call_variants-10-HG00105</text><rect class="bar-wait" x="420.3" y="532.0" width="277.5" height="12.0"/><rect class="bar-done" x="697.8" y="532.0" width="78.8" height="12.0" rx="1"/></g><g><title>call-call_variants-07-HG00101
+done
+waited 15s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="558.0" text-anchor="end">call-call_variants-07-HG00101</text><rect class="bar-wait" x="422.2" y="548.0" width="278.9" height="12.0"/><rect class="bar-done" x="701.2" y="548.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-call_variants-08-HG00102
+done
+waited 15s
+ran 2.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="574.0" text-anchor="end">call-call_variants-08-HG00102</text><rect class="bar-wait" x="458.2" y="564.0" width="271.6" height="12.0"/><rect class="bar-done" x="729.8" y="564.0" width="41.8" height="12.0" rx="1"/></g><g><title>call-call_variants-12-HG00107
+done
+waited 16s
+ran 4.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="590.0" text-anchor="end">call-call_variants-12-HG00107</text><rect class="bar-wait" x="458.2" y="580.0" width="299.3" height="12.0"/><rect class="bar-done" x="757.5" y="580.0" width="78.8" height="12.0" rx="1"/></g><g><title>call-call_variants-11-HG00106
+done
+waited 16s
+ran 2.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="606.0" text-anchor="end">call-call_variants-11-HG00106</text><rect class="bar-wait" x="471.5" y="596.0" width="290.0" height="12.0"/><rect class="bar-done" x="761.5" y="596.0" width="41.8" height="12.0" rx="1"/></g><g><title>call-call_variants-09-HG00103
+done
+waited 15s
+ran 4.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="622.0" text-anchor="end">call-call_variants-09-HG00103</text><rect class="bar-wait" x="497.9" y="612.0" width="269.7" height="12.0"/><rect class="bar-done" x="767.7" y="612.0" width="78.8" height="12.0" rx="1"/></g><g><title>call-call_variants-13-HG00108
+done
+waited 14s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="638.0" text-anchor="end">call-call_variants-13-HG00108</text><rect class="bar-wait" x="507.5" y="628.0" width="264.2" height="12.0"/><rect class="bar-done" x="771.7" y="628.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-call_variants-16-HG00111
+done
+waited 14s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="654.0" text-anchor="end">call-call_variants-16-HG00111</text><rect class="bar-wait" x="526.9" y="644.0" width="249.7" height="12.0"/><rect class="bar-done" x="776.6" y="644.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-call_variants-15-HG00110
+done
+waited 13s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="670.0" text-anchor="end">call-call_variants-15-HG00110</text><rect class="bar-wait" x="541.7" y="660.0" width="237.1" height="12.0"/><rect class="bar-done" x="778.7" y="660.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-call_variants-14-HG00109
+done
+waited 13s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="686.0" text-anchor="end">call-call_variants-14-HG00109</text><rect class="bar-wait" x="564.8" y="676.0" width="238.6" height="12.0"/><rect class="bar-done" x="803.4" y="676.0" width="97.3" height="12.0" rx="1"/></g><g><title>call-call_variants-19-HG00114
+done
+waited 13s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="702.0" text-anchor="end">call-call_variants-19-HG00114</text><rect class="bar-wait" x="595.5" y="692.0" width="236.5" height="12.0"/><rect class="bar-done" x="832.0" y="692.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-call_variants-17-HG00112
+done
+waited 13s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="718.0" text-anchor="end">call-call_variants-17-HG00112</text><rect class="bar-wait" x="595.6" y="708.0" width="240.8" height="12.0"/><rect class="bar-done" x="836.3" y="708.0" width="97.3" height="12.0" rx="1"/></g><g><title>call-call_variants-18-HG00113
+done
+waited 13s
+ran 4.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="734.0" text-anchor="end">call-call_variants-18-HG00113</text><rect class="bar-wait" x="599.9" y="724.0" width="237.1" height="12.0"/><rect class="bar-done" x="837.0" y="724.0" width="78.8" height="12.0" rx="1"/></g><g><title>call-call_variants-20-HG00115
+done
+waited 10s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="750.0" text-anchor="end">call-call_variants-20-HG00115</text><rect class="bar-wait" x="651.0" y="740.0" width="188.1" height="12.0"/><rect class="bar-done" x="839.1" y="740.0" width="97.3" height="12.0" rx="1"/></g><g><title>call-call_variants-22-HG00117
+done
+waited 9.6s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="766.0" text-anchor="end">call-call_variants-22-HG00117</text><rect class="bar-wait" x="670.4" y="756.0" width="176.1" height="12.0"/><rect class="bar-done" x="846.5" y="756.0" width="97.3" height="12.0" rx="1"/></g><g><title>call-call_variants-21-HG00116
+done
+waited 11s
+ran 5.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="782.0" text-anchor="end">call-call_variants-21-HG00116</text><rect class="bar-wait" x="681.5" y="772.0" width="210.9" height="12.0"/><rect class="bar-done" x="892.4" y="772.0" width="97.3" height="12.0" rx="1"/></g><g><title>call-call_variants-23-HG00118
+done
+waited 11s
+ran 3.3s
+CPU 0.2s
+peak memory 6.8 MiB</title><text x="222.0" y="798.0" text-anchor="end">call-call_variants-23-HG00118</text><rect class="bar-wait" x="701.1" y="788.0" width="199.5" height="12.0"/><rect class="bar-done" x="900.7" y="788.0" width="60.3" height="12.0" rx="1"/></g><g><title>call-merge_vcfs
+done
+waited 0.0s
+ran 0.0s
+CPU 0.0s
+peak memory 6.8 MiB</title><text x="222.0" y="814.0" text-anchor="end">call-merge_vcfs</text><rect class="bar-done" x="989.7" y="804.0" width="1.5" height="12.0" rx="1"/></g></svg></div><h2>Resources by task</h2><div class="wrap"><table class="sort"><thead><tr><th>task</th><th class="n">attempts</th><th class="n">failed</th><th class="n">cached</th><th class="n">median time</th><th class="n">longest</th><th class="n">median CPU</th><th class="n">CPUs asked</th><th class="n">peak memory</th><th class="n">memory asked</th><th class="n">peak / asked</th></tr></thead><tbody><tr><td>align</td><td class="n" data-v="24">24</td><td class="n" data-v="0">0</td><td class="n" data-v="0">0</td><td class="n" data-v="4.778">4.8s</td><td class="n" data-v="7.736">7.7s</td><td class="n" data-v="12.598150410050604">13%</td><td class="n" data-v="1">1</td><td class="n" data-v="405233664">386 MiB</td><td class="n" data-v="2000000000">1.9 GiB</td><td class="n" data-v="20.2616832">20%</td></tr><tr><td>call_variants</td><td class="n" data-v="24">24</td><td class="n" data-v="0">0</td><td class="n" data-v="0">0</td><td class="n" data-v="4.276">4.3s</td><td class="n" data-v="5.279">5.3s</td><td class="n" data-v="5.6828811973807305">6%</td><td class="n" data-v="-1"></td><td class="n" data-v="7077888">6.8 MiB</td><td class="n" data-v="-1"></td><td class="n" data-v="-1"></td></tr><tr><td>index_reference</td><td class="n" data-v="1">1</td><td class="n" data-v="0">0</td><td class="n" data-v="0">0</td><td class="n" data-v="2.02">2.0s</td><td class="n" data-v="2.02">2.0s</td><td class="n" data-v="0.39603960396039606">0%</td><td class="n" data-v="-1"></td><td class="n" data-v="6881280">6.6 MiB</td><td class="n" data-v="-1"></td><td class="n" data-v="-1"></td></tr><tr><td>merge_vcfs</td><td class="n" data-v="1">1</td><td class="n" data-v="0">0</td><td class="n" data-v="0">0</td><td class="n" data-v="0.015">0.0s</td><td class="n" data-v="0.015">0.0s</td><td class="n" data-v="59.99999999999999">60%</td><td class="n" data-v="-1"></td><td class="n" data-v="7077888">6.8 MiB</td><td class="n" data-v="-1"></td><td class="n" data-v="-1"></td></tr></tbody></table></div><p class="note">CPU is CPU time as a share of wall time (200% = two CPUs busy). Peak memory is the largest resident set of the task's processes (local, Singularity/Apptainer, udocker), its container's cgroup peak, page cache included (Docker, Podman), or Slurm's MaxRSS (sacct). Click a column to sort.</p><h2>Attempts</h2><div class="wrap"><table class="sort"><thead><tr><th>call</th><th>task</th><th class="n">attempt</th><th>state</th><th class="n">start</th><th class="n">waited</th><th class="n">ran</th><th class="n">CPU time</th><th class="n">CPU</th><th class="n">peak memory</th><th>where</th></tr></thead><tbody><tr><td>call-index_reference</td><td>index_reference</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="0.003000020980834961">+0.0s</td><td class="n" data-v="0.002000093460083008">0.0s</td><td class="n" data-v="2.02">2.0s</td><td class="n" data-v="0.008">0.0s</td><td class="n" data-v="0.39603960396039606">0%</td><td class="n" data-v="6881280">6.6 MiB</td><td></td></tr><tr><td>call-align-00-NA12878</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="2.0299999713897705">+2.0s</td><td class="n" data-v="0.005000114440917969">0.0s</td><td class="n" data-v="4.777">4.8s</td><td class="n" data-v="0.743">0.7s</td><td class="n" data-v="15.553694787523549">16%</td><td class="n" data-v="405229568">386 MiB</td><td></td></tr><tr><td>call-align-01-NA12891</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="2.0299999713897705">+2.0s</td><td class="n" data-v="0.005000114440917969">0.0s</td><td class="n" data-v="5.73">5.7s</td><td class="n" data-v="0.708">0.7s</td><td class="n" data-v="12.356020942408376">12%</td><td class="n" data-v="405233664">386 MiB</td><td></td></tr><tr><td>call-align-02-NA12892</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="2.0299999713897705">+2.0s</td><td class="n" data-v="0.005000114440917969">0.0s</td><td class="n" data-v="4.777">4.8s</td><td class="n" data-v="0.74">0.7s</td><td class="n" data-v="15.490893866443374">15%</td><td class="n" data-v="405229568">386 MiB</td><td></td></tr><tr><td>call-align-03-HG00096</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="2.0299999713897705">+2.0s</td><td class="n" data-v="0.005000114440917969">0.0s</td><td class="n" data-v="7.735">7.7s</td><td class="n" data-v="0.719">0.7s</td><td class="n" data-v="9.295410471881059">9%</td><td class="n" data-v="405221376">386 MiB</td><td></td></tr><tr><td>call-align-04-HG00097</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="2.0299999713897705">+2.0s</td><td class="n" data-v="0.005000114440917969">0.0s</td><td class="n" data-v="2.771">2.8s</td><td class="n" data-v="0.726">0.7s</td><td class="n" data-v="26.19992782389029">26%</td><td class="n" data-v="405037056">386 MiB</td><td></td></tr><tr><td>call-align-05-HG00099</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="2.0309998989105225">+2.0s</td><td class="n" data-v="0.006000041961669922">0.0s</td><td class="n" data-v="4.627">4.6s</td><td class="n" data-v="0.583">0.6s</td><td class="n" data-v="12.599956775448454">13%</td><td class="n" data-v="203837440">194 MiB</td><td></td></tr><tr><td>call-align-06-HG00100</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="4.804999828338623">+4.8s</td><td class="n" data-v="2.7799999713897705">2.8s</td><td class="n" data-v="3.724">3.7s</td><td class="n" data-v="0.717">0.7s</td><td class="n" data-v="19.253490870032223">19%</td><td class="n" data-v="405229568">386 MiB</td><td></td></tr><tr><td>call-align-07-HG00101</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="6.66100001335144">+6.7s</td><td class="n" data-v="4.636000156402588">4.6s</td><td class="n" data-v="3.774">3.8s</td><td class="n" data-v="0.729">0.7s</td><td class="n" data-v="19.31637519872814">19%</td><td class="n" data-v="405233664">386 MiB</td><td></td></tr><tr><td>call-align-08-HG00102</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="6.809000015258789">+6.8s</td><td class="n" data-v="4.7840001583099365">4.8s</td><td class="n" data-v="5.58">5.6s</td><td class="n" data-v="0.576">0.6s</td><td class="n" data-v="10.32258064516129">10%</td><td class="n" data-v="203837440">194 MiB</td><td></td></tr><tr><td>call-align-09-HG00103</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="6.809000015258789">+6.8s</td><td class="n" data-v="4.7840001583099365">4.8s</td><td class="n" data-v="7.736">7.7s</td><td class="n" data-v="0.727">0.7s</td><td class="n" data-v="9.3976215098242">9%</td><td class="n" data-v="405233664">386 MiB</td><td></td></tr><tr><td>call-align-10-HG00105</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="7.761999845504761">+7.8s</td><td class="n" data-v="5.736999988555908">5.7s</td><td class="n" data-v="2.571">2.6s</td><td class="n" data-v="0.563">0.6s</td><td class="n" data-v="21.89809412679891">22%</td><td class="n" data-v="203644928">194 MiB</td><td></td></tr><tr><td>call-align-11-HG00106</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="8.531999826431274">+8.5s</td><td class="n" data-v="6.505999803543091">6.5s</td><td class="n" data-v="4.576">4.6s</td><td class="n" data-v="0.561">0.6s</td><td class="n" data-v="12.259615384615387">12%</td><td class="n" data-v="203841536">194 MiB</td><td></td></tr><tr><td>call-align-12-HG00107</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="9.76799988746643">+9.8s</td><td class="n" data-v="7.741999864578247">7.7s</td><td class="n" data-v="2.62">2.6s</td><td class="n" data-v="0.578">0.6s</td><td class="n" data-v="22.061068702290076">22%</td><td class="n" data-v="203612160">194 MiB</td><td></td></tr><tr><td>call-align-13-HG00108</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="10.335999965667725">+10s</td><td class="n" data-v="8.309999942779541">8.3s</td><td class="n" data-v="4.727">4.7s</td><td class="n" data-v="0.718">0.7s</td><td class="n" data-v="15.189337846414215">15%</td><td class="n" data-v="405032960">386 MiB</td><td></td></tr><tr><td>call-align-14-HG00109</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="10.437999963760376">+10s</td><td class="n" data-v="8.411999940872192">8.4s</td><td class="n" data-v="7.736">7.7s</td><td class="n" data-v="0.708">0.7s</td><td class="n" data-v="9.152016546018615">9%</td><td class="n" data-v="405229568">386 MiB</td><td></td></tr><tr><td>call-align-15-HG00110</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="12.391999959945679">+12s</td><td class="n" data-v="10.365999937057495">10s</td><td class="n" data-v="4.527">4.5s</td><td class="n" data-v="0.483">0.5s</td><td class="n" data-v="10.669317428760769">11%</td><td class="n" data-v="103239680">98 MiB</td><td></td></tr><tr><td>call-align-16-HG00111</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="12.39299988746643">+12s</td><td class="n" data-v="10.366999864578247">10s</td><td class="n" data-v="3.724">3.7s</td><td class="n" data-v="0.713">0.7s</td><td class="n" data-v="19.146079484425346">19%</td><td class="n" data-v="405233664">386 MiB</td><td></td></tr><tr><td>call-align-17-HG00112</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="13.111999988555908">+13s</td><td class="n" data-v="11.085999965667725">11s</td><td class="n" data-v="6.733">6.7s</td><td class="n" data-v="0.732">0.7s</td><td class="n" data-v="10.871825337888016">11%</td><td class="n" data-v="405233664">386 MiB</td><td></td></tr><tr><td>call-align-18-HG00113</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="14.547999858856201">+15s</td><td class="n" data-v="12.521999835968018">13s</td><td class="n" data-v="5.53">5.5s</td><td class="n" data-v="0.501">0.5s</td><td class="n" data-v="9.059674502712477">9%</td><td class="n" data-v="103243776">98 MiB</td><td></td></tr><tr><td>call-align-19-HG00114</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="15.065999984741211">+15s</td><td class="n" data-v="13.039999961853027">13s</td><td class="n" data-v="4.778">4.8s</td><td class="n" data-v="0.732">0.7s</td><td class="n" data-v="15.320217664294686">15%</td><td class="n" data-v="405233664">386 MiB</td><td></td></tr><tr><td>call-align-20-HG00115</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="16.119999885559082">+16s</td><td class="n" data-v="14.093999862670898">14s</td><td class="n" data-v="6.733">6.7s</td><td class="n" data-v="0.716">0.7s</td><td class="n" data-v="10.634189811376801">11%</td><td class="n" data-v="405037056">386 MiB</td><td></td></tr><tr><td>call-align-21-HG00116</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="16.92199993133545">+17s</td><td class="n" data-v="14.895999908447266">15s</td><td class="n" data-v="7.586">7.6s</td><td class="n" data-v="0.571">0.6s</td><td class="n" data-v="7.527023464276297">8%</td><td class="n" data-v="203644928">194 MiB</td><td></td></tr><tr><td>call-align-22-HG00117</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="18.177000045776367">+18s</td><td class="n" data-v="16.151000022888184">16s</td><td class="n" data-v="5.729">5.7s</td><td class="n" data-v="0.714">0.7s</td><td class="n" data-v="12.462908011869434">12%</td><td class="n" data-v="405037056">386 MiB</td><td></td></tr><tr><td>call-align-23-HG00118</td><td>align</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="19.84599995613098">+20s</td><td class="n" data-v="17.819000005722046">18s</td><td class="n" data-v="5.731">5.7s</td><td class="n" data-v="0.722">0.7s</td><td class="n" data-v="12.598150410050604">13%</td><td class="n" data-v="405233664">386 MiB</td><td></td></tr><tr><td>call-call_variants-04-HG00097</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="19.848000049591064">+20s</td><td class="n" data-v="15.045000076293945">15s</td><td class="n" data-v="3.273">3.3s</td><td class="n" data-v="0.233">0.2s</td><td class="n" data-v="7.118851206843874">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-05-HG00099</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="20.080999851226807">+20s</td><td class="n" data-v="13.421000003814697">13s</td><td class="n" data-v="3.274">3.3s</td><td class="n" data-v="0.233">0.2s</td><td class="n" data-v="7.116676847892486">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-00-NA12878</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="22.85599994659424">+23s</td><td class="n" data-v="16.049000024795532">16s</td><td class="n" data-v="4.276">4.3s</td><td class="n" data-v="0.234">0.2s</td><td class="n" data-v="5.472404115996259">5%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-02-NA12892</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="23.122999906539917">+23s</td><td class="n" data-v="16.31599998474121">16s</td><td class="n" data-v="2.27">2.3s</td><td class="n" data-v="0.241">0.2s</td><td class="n" data-v="10.616740088105725">11%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-01-NA12891</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="23.35800004005432">+23s</td><td class="n" data-v="15.597000122070313">16s</td><td class="n" data-v="5.278">5.3s</td><td class="n" data-v="0.233">0.2s</td><td class="n" data-v="4.414550966275105">4%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-06-HG00100</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="23.908999919891357">+24s</td><td class="n" data-v="15.378000020980835">15s</td><td class="n" data-v="5.278">5.3s</td><td class="n" data-v="0.235">0.2s</td><td class="n" data-v="4.452444107616522">4%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-03-HG00096</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="24.51099991798401">+25s</td><td class="n" data-v="14.74399995803833">15s</td><td class="n" data-v="5.278">5.3s</td><td class="n" data-v="0.238">0.2s</td><td class="n" data-v="4.509283819628647">5%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-10-HG00105</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="25.396999835968018">+25s</td><td class="n" data-v="15.062999963760376">15s</td><td class="n" data-v="4.276">4.3s</td><td class="n" data-v="0.237">0.2s</td><td class="n" data-v="5.542563143124416">6%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-07-HG00101</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="25.579999923706055">+26s</td><td class="n" data-v="15.14299988746643">15s</td><td class="n" data-v="3.273">3.3s</td><td class="n" data-v="0.237">0.2s</td><td class="n" data-v="7.241063244729605">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-08-HG00102</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="27.134000062942505">+27s</td><td class="n" data-v="14.74400019645691">15s</td><td class="n" data-v="2.27">2.3s</td><td class="n" data-v="0.237">0.2s</td><td class="n" data-v="10.440528634361232">10%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-12-HG00107</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="28.638999938964844">+29s</td><td class="n" data-v="16.247999906539917">16s</td><td class="n" data-v="4.276">4.3s</td><td class="n" data-v="0.243">0.2s</td><td class="n" data-v="5.6828811973807305">6%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-11-HG00106</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="28.85599994659424">+29s</td><td class="n" data-v="15.744999885559082">16s</td><td class="n" data-v="2.27">2.3s</td><td class="n" data-v="0.233">0.2s</td><td class="n" data-v="10.26431718061674">10%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-09-HG00103</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="29.19099998474121">+29s</td><td class="n" data-v="14.644000053405762">15s</td><td class="n" data-v="4.276">4.3s</td><td class="n" data-v="0.237">0.2s</td><td class="n" data-v="5.542563143124416">6%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-13-HG00108</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="29.407999992370605">+29s</td><td class="n" data-v="14.344000101089478">14s</td><td class="n" data-v="3.273">3.3s</td><td class="n" data-v="0.233">0.2s</td><td class="n" data-v="7.118851206843874">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-16-HG00111</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="29.675999879837036">+30s</td><td class="n" data-v="13.557999849319458">14s</td><td class="n" data-v="3.273">3.3s</td><td class="n" data-v="0.24">0.2s</td><td class="n" data-v="7.332722273143904">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-15-HG00110</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="29.79200005531311">+30s</td><td class="n" data-v="12.872000217437744">13s</td><td class="n" data-v="3.273">3.3s</td><td class="n" data-v="0.241">0.2s</td><td class="n" data-v="7.363275282615336">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-14-HG00109</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="31.128999948501587">+31s</td><td class="n" data-v="12.95300006866455">13s</td><td class="n" data-v="5.279">5.3s</td><td class="n" data-v="0.234">0.2s</td><td class="n" data-v="4.432657700322031">4%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-19-HG00114</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="32.68400001525879">+33s</td><td class="n" data-v="12.83899998664856">13s</td><td class="n" data-v="3.273">3.3s</td><td class="n" data-v="0.232">0.2s</td><td class="n" data-v="7.088298197372442">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-17-HG00112</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="32.91799998283386">+33s</td><td class="n" data-v="13.071000099182129">13s</td><td class="n" data-v="5.279">5.3s</td><td class="n" data-v="0.236">0.2s</td><td class="n" data-v="4.470543663572646">4%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-18-HG00113</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="32.95199990272522">+33s</td><td class="n" data-v="12.871999979019165">13s</td><td class="n" data-v="4.276">4.3s</td><td class="n" data-v="0.235">0.2s</td><td class="n" data-v="5.495790458372311">5%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-20-HG00115</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="33.069000005722046">+33s</td><td class="n" data-v="10.21399998664856">10s</td><td class="n" data-v="5.279">5.3s</td><td class="n" data-v="0.236">0.2s</td><td class="n" data-v="4.470543663572646">4%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-22-HG00117</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="33.47000002861023">+33s</td><td class="n" data-v="9.562000036239624">9.6s</td><td class="n" data-v="5.279">5.3s</td><td class="n" data-v="0.231">0.2s</td><td class="n" data-v="4.375828755446108">4%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-21-HG00116</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="35.96000003814697">+36s</td><td class="n" data-v="11.450000047683716">11s</td><td class="n" data-v="5.279">5.3s</td><td class="n" data-v="0.233">0.2s</td><td class="n" data-v="4.413714718696723">4%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-call_variants-23-HG00118</td><td>call_variants</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="36.41100001335144">+36s</td><td class="n" data-v="10.833000183105469">11s</td><td class="n" data-v="3.273">3.3s</td><td class="n" data-v="0.231">0.2s</td><td class="n" data-v="7.057745187901008">7%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr><tr><td>call-merge_vcfs</td><td>merge_vcfs</td><td class="n" data-v="1">1</td><td>done</td><td class="n" data-v="41.24300003051758">+41s</td><td class="n" data-v="0.002000093460083008">0.0s</td><td class="n" data-v="0.015">0.0s</td><td class="n" data-v="0.009">0.0s</td><td class="n" data-v="59.99999999999999">60%</td><td class="n" data-v="7077888">6.8 MiB</td><td></td></tr></tbody></table></div><p class="note">Made by ugc-wdl 0.3.0 from .ugc/events.jsonl; the same rows are in trace.tsv.</p></main><script>
+document.querySelectorAll("table.sort").forEach(function(t){
+  t.querySelectorAll("th").forEach(function(th,i){
+    th.addEventListener("click",function(){
+      var asc=th.dataset.asc!=="1";th.dataset.asc=asc?"1":"0";
+      var rows=Array.prototype.slice.call(t.tBodies[0].rows);
+      rows.sort(function(a,b){
+        var x=a.cells[i].dataset.v,y=b.cells[i].dataset.v;
+        if(x===undefined){x=a.cells[i].textContent;y=b.cells[i].textContent;}
+        var nx=parseFloat(x),ny=parseFloat(y);
+        var c=(!isNaN(nx)&&!isNaN(ny))?nx-ny:String(x).localeCompare(String(y));
+        return asc?c:-c;});
+      rows.forEach(function(r){t.tBodies[0].appendChild(r);});
+    });
+  });
+});
+</script></body></html>

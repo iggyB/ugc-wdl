@@ -1,0 +1,27 @@
+[package]
+name = "ugc-wdl"
+description = "A small, fast WDL runner that is a drop-in replacement for miniwdl"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "ugc-wdl"
+path = "src/main.rs"
+
+[features]
+default = ["tui"]
+# `ugc-wdl tui` and `run --tui`
+tui = ["dep:ratatui"]
+
+[dependencies]
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"], optional = true }
+ugc-wdl-core.workspace = true
+ugc-wdl-lang.workspace = true
+clap.workspace = true
+libc.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

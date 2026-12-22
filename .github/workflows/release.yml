@@ -1,0 +1,109 @@
+# Release binaries: static Linux builds (musl) for x86_64 and arm64, each a
+# single ugc-wdl executable. Pushing a v* tag builds them and attaches them
+# to a draft GitHub release, to be published by hand. Started by hand (from
+# the Actions tab, or `gh workflow run Release --ref BRANCH`) it builds them
+# without releasing, which is how to try a change to this file; it doesn't run
+# on pull requests.
+#
+# There are no macOS builds for now: nothing tested them. ugc-wdl still
+# builds from source there.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+# (the release job asks for what it needs to make the draft release)
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust toolchain that rust-toolchain.toml names, and the target
+        run: |
+          rustup toolchain install
+          rustup target add "${{ matrix.target }}"
+      # Rust's musl targets link against the musl libc they ship with; rust-lld
+      # links them for either architecture, so the result needs no libc at all.
+      - name: Build
+        shell: bash
+        run: |
+          if [[ "${{ matrix.target }}" == *-linux-musl ]]; then
+            export RUSTFLAGS="-C linker=rust-lld -C target-feature=+crt-static"
+          fi
+          cargo build --release --locked -p ugc-wdl --target "${{ matrix.target }}"
+      - name: Check the binary
+        shell: bash
+        run: |
+          bin="target/${{ matrix.target }}/release/ugc-wdl"
+          file "$bin"
+          case "${{ matrix.target }}" in
+            *-linux-musl) file "$bin" | grep -Eq "statically linked|static-pie linked" ;;
+          esac
+          case "${{ matrix.target }}" in
+            x86_64-unknown-linux-musl) "$bin" --version ;;
+          esac
+      - name: Package
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME}"
+          [[ "$GITHUB_REF" == refs/tags/* ]] || version="$(git rev-parse --short HEAD)"
+          name="ugc-wdl-${version}-${{ matrix.target }}"
+          mkdir "$name"
+          cp "target/${{ matrix.target }}/release/ugc-wdl" README.md LICENSE \
+            THIRD-PARTY-NOTICES.md THIRD-PARTY-LICENSES.md "$name/"
+          tar czf "$name.tar.gz" "$name"
+          shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.NAME }}
+          path: |
+            ${{ env.NAME }}.tar.gz
+            ${{ env.NAME }}.tar.gz.sha256
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      # The notes are the tag's section of CHANGELOG.md, without its heading.
+      - name: Release notes
+        run: |
+          awk -v h="## $GITHUB_REF_NAME" '$0 == h {on = 1; next} /^## / {on = 0} on' \
+            CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || {
+            echo "::error::CHANGELOG.md has no section for $GITHUB_REF_NAME"
+            exit 1
+          }
+      - name: Create a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*
+          --repo "$GITHUB_REPOSITORY" --draft
+          --notes-file "$RUNNER_TEMP/notes.md"
+          --title "ugc-wdl $GITHUB_REF_NAME"

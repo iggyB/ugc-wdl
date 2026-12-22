@@ -1,0 +1,16 @@
+{# Bar chart of benchmark results; `home_only` limits it to the headline rows. #}
+{% set data = load_data(path="data/bench.toml") %}
+<div class="bench">
+  <div class="bench-legend"><span class="key ugc"></span>ugc-wdl <span class="key mini"></span>miniwdl</div>
+  {% for r in data.result %}
+  {% if not home_only or r.home %}
+  {% set max = r.miniwdl %}{% if r.ugc > max %}{% set max = r.ugc %}{% endif %}
+  <figure class="bench-row">
+    <figcaption>{{ r.name }}{% if r.note and not home_only %}<small>{{ r.note }}</small>{% endif %}
+      <span class="speedup">{{ r.miniwdl / r.ugc | round(precision=1) }}× faster</span></figcaption>
+    <div class="bar ugc" style="--w: {{ r.ugc / max * 100 }}%"><span>{{ r.ugc }} s</span></div>
+    <div class="bar mini" style="--w: {{ r.miniwdl / max * 100 }}%"><span>{{ r.miniwdl }} s</span></div>
+  </figure>
+  {% endif %}
+  {% endfor %}
+</div>
