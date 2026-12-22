@@ -5,7 +5,7 @@ resolver = "3"
 members = ["crates/ugc-wdl-core", "crates/ugc-wdl-lang", "crates/ugc-wdl"]
 
 [workspace.package]
-version = "0.3.0"
+version = "0.3.1"
 edition = "2024"
 # The oldest Rust that builds the workspace with Cargo.lock as it is, which
 # the "Minimum Rust" workflow checks. CI and releases use the toolchain in

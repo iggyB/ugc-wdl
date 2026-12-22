@@ -62,6 +62,10 @@ document and the two results.
   in ugc-wdl, with the same exit status.
 - **Singularity**: images are pulled once per run rather than per task, and
   `apptainer` is used when `singularity` is missing.
+- **`--version`**, run as `miniwdl`, prints one line,
+  `miniwdl v1.15.0 (ugc-wdl 0.3.0 779af61)`: the miniwdl version it stands in
+  for, as miniwdl writes it, and then its own. miniwdl's lines for its
+  plugins don't follow.
 - **Python plugins** don't load; miniwdl-slurm is built in, and a
   [task hook](@/docs/hooks.md) does what a task plugin is most used for.
 

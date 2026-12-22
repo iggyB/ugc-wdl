@@ -40,9 +40,9 @@ Linux x86_64 is shown here. The
 commands for arm64.
 
 ```sh
-f=ugc-wdl-v0.3.0-x86_64-unknown-linux-musl
+f=ugc-wdl-v0.3.1-x86_64-unknown-linux-musl
 curl -L --remote-name-all \
-  https://github.com/iggyB/ugc-wdl/releases/download/v0.3.0/$f.tar.gz{,.sha256}
+  https://github.com/iggyB/ugc-wdl/releases/download/v0.3.1/$f.tar.gz{,.sha256}
 sha256sum -c $f.tar.gz.sha256
 tar xzf $f.tar.gz && install $f/ugc-wdl ~/.local/bin/
 ```

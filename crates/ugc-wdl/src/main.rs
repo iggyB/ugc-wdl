@@ -48,6 +48,10 @@ fn cli_main() -> ExitCode {
         );
         return ExitCode::from(2);
     }
+    if let Some(line) = cli::version_as_miniwdl(std::env::args()) {
+        println!("{line}");
+        return ExitCode::SUCCESS;
+    }
     match Cli::parse().command {
         Command::Check(args) => check::check(&args),
         Command::Eval(args) => eval::eval(&args),

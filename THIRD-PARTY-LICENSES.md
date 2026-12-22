@@ -82,14 +82,14 @@ This file is generated from `Cargo.lock`.
 | ratatui-widgets | 0.3.2 | MIT | https://github.com/ratatui/ratatui |
 | regex-automata | 0.4.19 | MIT | https://github.com/rust-lang/regex |
 | regex-syntax | 0.8.12 | MIT | https://github.com/rust-lang/regex |
-| rustix | 1.1.5 | MIT | https://github.com/bytecodealliance/rustix |
+| rustix | 1.1.6 | MIT | https://github.com/bytecodealliance/rustix |
 | rustversion | 1.0.23 | MIT | https://github.com/dtolnay/rustversion |
 | ryu | 1.0.23 | Apache-2.0 | https://github.com/dtolnay/ryu |
 | scopeguard | 1.2.0 | MIT | https://github.com/bluss/scopeguard |
-| serde | 1.0.229 | MIT | https://github.com/serde-rs/serde |
-| serde_core | 1.0.229 | MIT | https://github.com/serde-rs/serde |
-| serde_derive | 1.0.229 | MIT | https://github.com/serde-rs/serde |
-| serde_json | 1.0.154 | MIT | https://github.com/serde-rs/json |
+| serde | 1.0.230 | MIT | https://github.com/serde-rs/serde |
+| serde_core | 1.0.230 | MIT | https://github.com/serde-rs/serde |
+| serde_derive | 1.0.230 | MIT | https://github.com/serde-rs/serde |
+| serde_json | 1.0.157 | MIT | https://github.com/serde-rs/json |
 | signal-hook | 0.3.18 | MIT | https://github.com/vorner/signal-hook |
 | signal-hook-mio | 0.2.5 | MIT | https://github.com/vorner/signal-hook |
 | signal-hook-registry | 1.4.8 | MIT | https://github.com/vorner/signal-hook |
@@ -526,7 +526,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
-### MIT: allocator-api2 0.2.21, indoc 2.0.7, itoa 1.0.18, linux-raw-sys 0.12.1, portable-atomic 1.15.0, proc-macro2 1.0.107, quote 1.0.47, rustix 1.1.5, rustversion 1.0.23, serde 1.0.229, serde_core 1.0.229, serde_derive 1.0.229, serde_json 1.0.154, syn 2.0.119, syn 3.0.10, thiserror 2.0.21, thiserror-impl 2.0.21, unicode-ident 1.0.26, zmij 1.0.23
+### MIT: allocator-api2 0.2.21, indoc 2.0.7, itoa 1.0.18, linux-raw-sys 0.12.1, portable-atomic 1.15.0, proc-macro2 1.0.107, quote 1.0.47, rustix 1.1.6, rustversion 1.0.23, serde 1.0.230, serde_core 1.0.230, serde_derive 1.0.230, serde_json 1.0.157, syn 2.0.119, syn 3.0.10, thiserror 2.0.21, thiserror-impl 2.0.21, unicode-ident 1.0.26, zmij 1.0.23
 
 ```
 Permission is hereby granted, free of charge, to any

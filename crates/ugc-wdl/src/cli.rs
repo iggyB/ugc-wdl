@@ -8,6 +8,27 @@ use clap::{Args, Parser, Subcommand};
 /// at: `0.2.0 (779af61)` (see build.rs).
 pub const VERSION: &str = env!("UGC_WDL_VERSION");
 
+/// The miniwdl release that ugc-wdl is compared with, and stands in for.
+pub const MINIWDL_VERSION: &str = "1.15.0";
+
+/// What `--version` says when the program is run under the name `miniwdl`
+/// (through a link, to stand in for it): the miniwdl version first, in
+/// miniwdl's own form, for whatever reads the version from there, and then
+/// what it really is. `miniwdl v1.15.0 (ugc-wdl 0.3.0 779af61)`.
+///
+/// `args` are the program's, its name first. None when it isn't run as
+/// `miniwdl`, or isn't asked for its version.
+pub fn version_as_miniwdl(mut args: impl Iterator<Item = String>) -> Option<String> {
+    let program = args.next()?;
+    let name = std::path::Path::new(&program).file_name()?.to_str()?;
+    let asked = args.next()?;
+    if name != "miniwdl" || !matches!(asked.as_str(), "--version" | "-V") {
+        return None;
+    }
+    let own = VERSION.replace(['(', ')'], "");
+    Some(format!("miniwdl v{MINIWDL_VERSION} (ugc-wdl {own})"))
+}
+
 #[derive(Debug, Parser)]
 #[command(
     name = "ugc-wdl",

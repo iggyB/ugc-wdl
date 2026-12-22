@@ -20,7 +20,7 @@ smart_punctuation = false
 repo = "https://github.com/iggyB/ugc-wdl"
 # The release the install instructions download; CI checks that it is the
 # workspace version in Cargo.toml.
-version = "v0.3.0"
+version = "v0.3.1"
 targets = [
   { label = "Linux x86_64", target = "x86_64-unknown-linux-musl", sum = "sha256sum -c" },
   { label = "Linux arm64", target = "aarch64-unknown-linux-musl", sum = "sha256sum -c" },

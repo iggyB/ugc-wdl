@@ -28,7 +28,7 @@ ugc-wdl --version
 ```
 
 It prints the version and the commit the binary was built at, as in
-`ugc-wdl 0.3.0 (1a2b3c4)`: builds between two releases have the same
+`ugc-wdl 0.3.1 (1a2b3c4)`: builds between two releases have the same
 version, and the commit tells them apart. (A build from a source archive,
 outside the repository, has no commit to name.)
 
@@ -50,6 +50,11 @@ that call `miniwdl` can use it unchanged:
 ```sh
 ln -s "$(command -v ugc-wdl)" ~/.local/bin/miniwdl
 ```
+
+Under that name `--version` says which miniwdl it stands in for, and then what
+it is: `miniwdl v1.15.0 (ugc-wdl 0.3.1 1a2b3c4)`. A script that reads the
+miniwdl version from the start of that line finds one, and a record of the
+line shows what really ran.
 
 ## Build from source
 

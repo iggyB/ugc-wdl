@@ -2,6 +2,21 @@
 
 Each release's section here is its release notes.
 
+## v0.3.1
+
+- **Dependencies updated past their advisories:** `serde_json` to 1.0.157
+  (RUSTSEC-2026-0649, -0650 and -0659), `rustix` to 1.1.6
+  (RUSTSEC-2026-0486), and `serde` to 1.0.230 (1.0.229 was yanked). ugc-wdl
+  uses `serde_json` only for its own configuration values and ShellCheck's
+  output, never for WDL documents, input files or `read_json()`, and doesn't
+  call the `rustix` functions concerned, so v0.3.0 wasn't exposed by what a
+  run reads. Updating is still the right thing to do.
+- **`--version` under the name `miniwdl`** prints
+  `miniwdl v1.15.0 (ugc-wdl 0.3.1 …)`: the miniwdl version ugc-wdl stands in
+  for, as miniwdl writes it, and then its own version and commit. Before, it
+  printed `ugc-wdl 0.3.0 (…)` under any name, in which a script that reads a
+  miniwdl version found none. Run as `ugc-wdl`, nothing changes.
+
 ## v0.3.0
 
 The first public release.
